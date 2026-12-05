@@ -7,13 +7,44 @@ import "./tour.css";
 /* ------------------------------------------------------------------ */
 const GUIDE = "Geo";
 
-/** Optional hand-written lines per event id: { intro, outro }. Anything left out uses the generated line. */
-const STORY_OVERRIDES: Record<string, Partial<{ intro: string; outro: string }>> = {
-  // cydropreneur: { intro: "…", outro: "…" },
+/** Personified organizer-voice storytelling per event room */
+const STORY_OVERRIDES: Record<string, Partial<{ intro: string; poster: string; moments: string; outro: string }>> = {
+  cydropreneur: {
+    intro: "Welcome into Room 1 — Cydropreneur! Back on August 8th, 2026, we packed FICCI Auditorium from 10 AM onwards with our Innovation Cell and four departments.",
+    poster: "Take a look at our keynote poster — 'Your Next Line of Code Could Be a Company.' We built this day around live Android Studio, Gemini AI, and product pitching.",
+    moments: "Look along this wall — real frames from inside the hall: packed laptop aisles, whiteboard breakdowns, and live mentor Q&As. Tap any frame to step closer!",
+    outro: "We watched so many raw ideas turn into working demos in one afternoon. Ready for mystery? Follow me through the door into Chamber of Secrets.",
+  },
+  "chamber-of-secrets": {
+    intro: "Step into Room 2 — Chamber of Secrets! On Feb 7th, 2026, we turned all of UEM Kolkata into a live campus-wide cipher trail.",
+    poster: "See that crest on the poster? Squads raced checkpoint to checkpoint decoding clues and logic riddles against the clock to unlock the final Vault.",
+    moments: "These candid snapshots still make me smile — teams huddled by the desk, briefings on the board, and that final dash to solve the last mystery.",
+    outro: "Nothing matched the energy of squads sprinting across campus with clue sheets! Next room brings three nights of pure arena chaos — Game Night.",
+  },
+  "game-night": {
+    intro: "You just walked into Room 3 — Game Night! From April 28th to 30th, 2026, three late nights transformed our Student Center into a multi-arena tournament.",
+    poster: "Look up at the poster — six escalating stages: Start, Build, Debug, Strategy, Execute, and Victory. Even debugging turned into a crowd sport!",
+    outro: "Three nights, live leaderboards, and nonstop cheering with CST, CSIT, CSE(CS), and CSE(NW). Follow me into Room 4 for a pure coding sprint.",
+  },
+  "coding-ninja": {
+    intro: "Quiet focus in Room 4 — Coding Ninja! October 19th, 2025 inside Lab 4, where it was strictly clock vs code from 8 PM to 9 PM on HackerRank.",
+    poster: "Keep your eyes on the poster — 'Think · Code · Conquer.' One clean hour for 1st to 3rd year coders to test speed, logic, and edge cases.",
+    outro: "Submissions kept flying onto the leaderboard right up to 9 PM! Next room slows time right down — let's open the door to Untold Perception.",
+  },
+  "untold-perception": {
+    intro: "Slow down as you step into Room 5 — Untold Perception. Running Sept 26 to Oct 4, 2025 inside Creative Hall, this room celebrates visual storytelling.",
+    poster: "Here is the heart of the exhibit — 'Visualisation of the Six Senses.' We challenged photographers to frame sight, sound, touch, and intuition in a single shot.",
+    outro: "When results came out on October 11th, every photograph felt deeply personal. One final event room remains before the archive — MystiCanvas!",
+  },
+  mysticanvas: {
+    intro: "And here is Room 6 — MystiCanvas! Back on September 24th, 2025, student designers met online to translate tech concepts into bold visual posters.",
+    poster: "Look closely at the poster details — 'Where Creativity Meets Canvas.' Every stroke balanced artistic expression with GGSC's visual identity.",
+    outro: "That wraps up every event room in our house! Walk with me through this last arch — I saved our favorite community wall for the end.",
+  },
 };
 
 type Pose = "rest" | "wave" | "poster" | "photos" | "door";
-type Wall = "lobby" | "poster" | "photos" | "door" | "finale";
+type Wall = "lobby" | "intro" | "poster" | "photos" | "door" | "finale";
 interface Step { text: string; pose: Pose; wall: Wall }
 interface Pal { top: string; wall: string; deep: string; floor: string; rail: string; door: string; glow: string }
 interface Room {
@@ -27,7 +58,7 @@ interface Room {
 interface Hue { h: number; s: number }
 
 const EVENTS = MUSEUM_EXHIBITS.filter((e) => e.event);
-const WALL_ORDER: Record<Wall, number> = { lobby: 0, finale: 0, poster: 1, photos: 2, door: 3 };
+const WALL_ORDER: Record<Wall, number> = { lobby: 0, finale: 0, intro: 1, poster: 2, photos: 3, door: 4 };
 const TILT = [-1.4, 1, -0.8, 1.3, -1, 0.8];
 
 /* ---------------------------- colour ------------------------------ */
@@ -101,16 +132,16 @@ function usePosterHues(enabled: boolean) {
 }
 
 const mkPal = (h: number, s: number, rail?: string): Pal => {
-  const S = Math.round(Math.min(58, Math.max(26, s * 0.75)));
+  const S = Math.round(Math.min(46, Math.max(22, s * 0.65)));
   const R = Math.round(h);
   return {
-    top: `hsl(${R} ${S}% 34%)`,
-    wall: `hsl(${R} ${S}% 24%)`,
-    deep: `hsl(${R} ${S}% 17%)`,
-    floor: `hsl(${R} ${Math.round(S * 0.7)}% 10%)`,
-    rail: rail ?? `hsl(${R} ${Math.min(80, S + 20)}% 72%)`,
-    door: `hsl(${R} ${S}% 40%)`,
-    glow: `hsl(${R} 90% 75% / 0.28)`,
+    top: `hsl(${R} ${S}% 30%)`,
+    wall: `hsl(${R} ${S}% 21%)`,
+    deep: `hsl(${R} ${S}% 14%)`,
+    floor: `hsl(${R} ${Math.round(S * 0.65)}% 9%)`,
+    rail: rail ?? `hsl(${R} ${Math.min(72, S + 18)}% 70%)`,
+    door: `hsl(${R} ${S}% 36%)`,
+    glow: `hsl(${R} 80% 74% / 0.24)`,
   };
 };
 
@@ -152,18 +183,24 @@ function buildRooms(hues: Record<string, Hue>): Room[] {
     const o = STORY_OVERRIDES[ex.id] ?? {};
     const steps: Step[] = [
       {
-        text: o.intro ?? `Ah, here we are — room ${i + 1}! This is ${ev.title}. ${ev.date}, at ${ev.venue}. I still remember how the room felt that day.`,
+        text: o.intro ?? `Welcome to Room ${i + 1} — ${ev.title}! ${ev.date} at ${ev.venue}. Step inside and let me show you what happened here.`,
         pose: "wave",
+        wall: "intro",
+      },
+      {
+        text: o.poster ?? `Have a look at the poster on the wall — ${ev.tagline}`,
+        pose: "poster",
         wall: "poster",
       },
-      { text: `Come, have a look at the poster first. ${ev.tagline}`, pose: "poster", wall: "poster" },
-      ...chunk(ev.desc).map((t): Step => ({ text: t, pose: "poster", wall: "poster" })),
     ];
-    const hl = ev.highlights.map(plain).filter(Boolean).slice(0, 3);
-    if (hl.length) steps.push({ text: `What I remember most: ${list(hl)}.`, pose: "poster", wall: "poster" });
+    if (!o.poster) {
+      chunk(ev.desc).forEach((t) => steps.push({ text: t, pose: "poster", wall: "poster" }));
+      const hl = ev.highlights.map(plain).filter(Boolean).slice(0, 3);
+      if (hl.length) steps.push({ text: `What stands out most: ${list(hl)}.`, pose: "poster", wall: "poster" });
+    }
     if (ex.moments.length) {
       steps.push({
-        text: `And this wall is the day itself — real photos from the room. Tap any frame if you'd like a closer look.`,
+        text: o.moments ?? `And this wall is the day itself — real photos from the room. Tap any frame if you'd like a closer look.`,
         pose: "photos",
         wall: "photos",
       });
@@ -300,7 +337,7 @@ function Scene({ room, step, nextPal, nextLabel, roomNo, onPoster, onMoment, onN
     pointerEvents: on ? "auto" : "none",
     transition: `opacity .5s ease, transform .6s cubic-bezier(.22,1,.36,1), visibility 0s linear ${on ? 0 : 0.6}s`,
   });
-  const area = "absolute inset-x-0 top-[14%] bottom-[39%] md:top-[12%] md:bottom-[32%] flex items-center justify-center";
+  const area = "absolute inset-x-0 top-[11%] bottom-[44%] sm:bottom-[38%] md:top-[11%] md:bottom-[34%] flex items-center justify-center";
 
   return (
     <div className="absolute inset-0 overflow-hidden">
@@ -337,9 +374,32 @@ function Scene({ room, step, nextPal, nextLabel, roomNo, onPoster, onMoment, onN
         </div>
       )}
 
+      {/* event room entrance plaque */}
+      {room.kind === "event" && ev && (
+        <div className={area} style={layer(1, wall === "intro")}>
+          <div className="mx-auto max-w-lg px-6 text-center text-[#FCFBF9]">
+            <span
+              className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.22em]"
+              style={{ borderColor: `${pal.rail}80`, background: "#0a122277", color: pal.rail }}
+            >
+              <span>Room {String(roomNo).padStart(2, "0")}</span>
+              <span>·</span>
+              <span>{ev.tag}</span>
+            </span>
+            <h3 className="mt-3 text-[clamp(2rem,6vw,3.75rem)] uppercase leading-[1.02] tracking-wide text-[#FCFBF9]">
+              {ev.title}
+            </h3>
+            <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#FCFBF9]/75">
+              {ev.date} · {ev.venue}
+            </p>
+            <div className="mx-auto mt-4 h-px w-24" style={{ background: pal.rail }} />
+          </div>
+        </div>
+      )}
+
       {/* poster */}
       {room.kind === "event" && ex && ev && (
-        <div className={area} style={layer(1, wall === "poster")}>
+        <div className={area} style={layer(2, wall === "poster")}>
           <div className="relative flex h-full max-w-[88%] flex-col items-center">
             <div className="h-[7px] w-24 rounded-full bg-gradient-to-b from-[#f1dca4] to-[#c9a24a] shadow-[0_6px_20px_rgba(241,220,164,0.45)]" />
             <button
@@ -357,7 +417,7 @@ function Scene({ room, step, nextPal, nextLabel, roomNo, onPoster, onMoment, onN
 
       {/* photo wall */}
       {room.kind === "event" && ex && ex.moments.length > 0 && (
-        <div className={area} style={layer(2, wall === "photos")}>
+        <div className={area} style={layer(3, wall === "photos")}>
           <div className="grid w-[min(92%,660px)] grid-cols-3 gap-2 sm:gap-4">
             {ex.moments.slice(0, 6).map((m, i) => (
               <button
@@ -377,7 +437,7 @@ function Scene({ room, step, nextPal, nextLabel, roomNo, onPoster, onMoment, onN
 
       {/* door to the next room */}
       {room.kind !== "finale" && nextPal && (
-        <div className={area} style={layer(3, wall === "door")}>
+        <div className={area} style={layer(4, wall === "door")}>
           <button type="button" onClick={onNext} aria-label={`Go to the next room: ${nextLabel}`} className="group flex h-full cursor-pointer flex-col items-center">
             <span className="mb-2 rounded-full border border-[#c9a24a]/70 bg-[#0a1222]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#f1dca4]">
               {nextLabel}
@@ -537,7 +597,7 @@ export default function HomeTour({ initialRoom = 0, onPoster, onMoment, onArchiv
 
         {/* guide + dialogue */}
         <div className="absolute inset-x-2.5 bottom-2.5 z-30 flex items-end gap-1 md:inset-x-6 md:bottom-4 md:gap-4">
-          <div className="w-[66px] shrink-0 sm:w-[88px] md:w-[140px]">
+          <div className="w-[58px] shrink-0 sm:w-[86px] md:w-[132px]">
             <Robot pose={step.pose} talking={talking} walking={!!leave} />
           </div>
           <div
@@ -579,7 +639,7 @@ export default function HomeTour({ initialRoom = 0, onPoster, onMoment, onArchiv
       </div>
 
       {/* room pills */}
-      <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1 sm:justify-center">
+      <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:justify-center sm:overflow-visible">
         {rooms.map((r, i) => (
           <button
             key={r.id}

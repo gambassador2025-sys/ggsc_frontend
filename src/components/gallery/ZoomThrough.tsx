@@ -54,12 +54,21 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
     let p = 0;
     let frame = 0;
     let landed = false;
+    let radiusCleared = false;
     let sized = 0;
     let then = performance.now();
     const look = { x: 0, y: 0, sx: 0, sy: 0 };
+    const metrics = { top: 0, span: 1, w: window.innerWidth, h: window.innerHeight };
+    const measure = () => {
+      const b = el.getBoundingClientRect();
+      metrics.top = b.top + window.scrollY;
+      metrics.w = window.innerWidth;
+      metrics.h = window.innerHeight;
+      metrics.span = Math.max(1, el.offsetHeight - metrics.h);
+    };
     const onMove = (e: PointerEvent) => {
-      look.x = (e.clientX / window.innerWidth) * 2 - 1;
-      look.y = (e.clientY / window.innerHeight) * 2 - 1;
+      look.x = (e.clientX / metrics.w) * 2 - 1;
+      look.y = (e.clientY / metrics.h) * 2 - 1;
       wake();
     };
     let onScreen = false;
@@ -70,11 +79,19 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
       then = performance.now();
       frame = requestAnimationFrame(tick);
     };
+    const onResize = () => {
+      measure();
+      wake();
+    };
+    measure();
     window.addEventListener("pointermove", onMove, { passive: true });
-    addEventListener("scroll", wake, { passive: true });
-    addEventListener("resize", wake);
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(document.body);
     const io = new IntersectionObserver(([e]) => {
       onScreen = e.isIntersecting;
+      if (onScreen) measure();
       wake();
     });
     io.observe(el);
@@ -118,15 +135,14 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
       const now = performance.now();
       const dt = Math.min(0.05, (now - then) / 1000);
       then = now;
-      const b = el.getBoundingClientRect();
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const target = clamp(-b.top / Math.max(1, b.height - h), 0, 1);
-      p = reduced || Math.abs(target - p) > 0.5 || Math.abs(target - p) < 0.0001 ? target : p + (target - p) * (1 - Math.exp(-dt * 7));
+      const w = metrics.w;
+      const h = metrics.h;
+      const target = clamp((window.scrollY - metrics.top) / metrics.span, 0, 1);
+      p = reduced || Math.abs(target - p) > 0.5 || Math.abs(target - p) < 0.0001 ? target : p + (target - p) * (1 - Math.exp(-dt * 12));
       const fp = clamp(p / FLIGHT, 0, 1);
       const k = fp * 0.8 + ease(fp) * 0.2;
       const move = -START * k;
-      const f = 1 - Math.exp(-dt * 3);
+      const f = 1 - Math.exp(-dt * 3.5);
       look.sx += (look.x - look.sx) * f;
       look.sy += (look.y - look.sy) * f;
       if (Math.abs(look.x - look.sx) < 0.001 && Math.abs(look.y - look.sy) < 0.001) {
@@ -140,29 +156,40 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
       const entering = since < IN_END;
       const step = (delay: number, dur: number) => out(clamp((since - delay) / dur, 0, 1));
 
-      // The middle photo
+      // Keep the middle hero photo recessed initially so centered text reads cleanly, emerging smoothly as words part
       const heroIn = step(0, IN.hero);
+      const heroReveal = clamp((fp - 0.04) / 0.22, 0, 1);
       const hz = START + move - (1 - heroIn) * P * 4;
       const near0 = P / (P - (START + move));
-      const radius = RADIUS * clamp((1 - near0) / 0.15, 0, 1);
       const hs = P / (P - hz);
-      hero.current!.style.transform = `translate(-50%, -50%) scale(${hs.toFixed(5)})`;
-      hero.current!.style.borderRadius = `${(radius / hs).toFixed(2)}px`;
-      hero.current!.style.opacity = clamp(heroIn * 3, 0, 1).toFixed(3);
+      const heroOpacity = clamp(heroIn * 3, 0, 1) * heroReveal;
+      hero.current!.style.transform = fp >= 0.999
+        ? "translate(-50%, -50%)"
+        : `translate3d(-50%, -50%, 0) scale(${hs.toFixed(5)})`;
+      if (near0 < 0.85) {
+        radiusCleared = false;
+        const radius = RADIUS * clamp((1 - near0) / 0.15, 0, 1);
+        hero.current!.style.borderRadius = `${(radius / hs).toFixed(2)}px`;
+      } else if (!radiusCleared) {
+        radiusCleared = true;
+        hero.current!.style.borderRadius = "0px";
+      }
+      hero.current!.style.opacity = heroOpacity.toFixed(3);
+      hero.current!.style.visibility = heroOpacity <= 0.001 ? "hidden" : "";
       shade.current!.style.opacity = clamp((fp - 0.55) / 0.4, 0, 1).toFixed(3);
 
       // The headline: dead centre, scaling up as you close on it, its words parting outward.
       const z0 = -260;
       const tz = z0 + move;
       const near = P / Math.max(1, P - tz);
-      title.current!.style.transform = `translate(-50%, -50%) scale(${near.toFixed(4)})`;
+      title.current!.style.transform = `translate3d(-50%, -50%, 0) scale(${near.toFixed(4)})`;
       title.current!.style.opacity = (1 - clamp((tz - P * 0.15) / (P * 0.45), 0, 1)).toFixed(3);
       const spread = (near - P / (P - z0)) * w * 0.16;
       words.current.forEach((node, i) => {
         if (!node) return;
         const side = parts.length === 1 ? 0 : (i / (parts.length - 1)) * 2 - 1;
         const rise = 1 - step(IN.words + i * IN.wordGap, IN.word);
-        node.style.transform = `translate(${(side * spread).toFixed(1)}px, ${(rise * 0.6).toFixed(3)}em)`;
+        node.style.transform = `translate3d(${(side * spread).toFixed(1)}px, ${(rise * 0.6).toFixed(3)}em, 0)`;
         node.style.opacity = clamp(1 - rise * 1.4, 0, 1).toFixed(3);
       });
       hint.current!.style.opacity = (0.75 * step(IN.hint, 0.8) * (1 - clamp(p / 0.04, 0, 1))).toFixed(3);
@@ -209,9 +236,10 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
       cancelAnimationFrame(frame);
       io.disconnect();
       starter.disconnect();
+      ro.disconnect();
       window.removeEventListener("pointermove", onMove);
-      removeEventListener("scroll", wake);
-      removeEventListener("resize", wake);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", onResize);
     };
   }, [items, parts.length]);
 
@@ -231,7 +259,7 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
               <img src={it.src} alt="" decoding="async" draggable={false} className="h-full w-full object-cover" />
             </div>
           ))}
-          <div ref={hero} className="absolute left-1/2 top-1/2 z-0 h-svh w-screen overflow-hidden will-change-transform" style={{ opacity: 0 }}>
+          <div ref={hero} className="absolute left-1/2 top-1/2 z-0 h-svh w-screen overflow-hidden" style={{ opacity: 0, visibility: "hidden" }}>
             <img src={items[0].src} alt={items[0].alt} decoding="async" draggable={false} className="h-full w-full object-cover" />
             <div ref={shade} className="absolute inset-0 bg-gradient-to-t from-[#0a1222]/80 via-[#0a1222]/45 to-[#0a1222]/55" style={{ opacity: 0 }} />
           </div>
