@@ -155,10 +155,10 @@ export interface PhotoSlot {
 export function buildPhotoFrame(S: Shared, w: number, h: number) {
   const group = new THREE.Group();
   box(w + 0.2, h + 0.2, 0.06, S.gold, 0, 0, 0, group);
-  box(w + 0.1, h + 0.1, 0.07, lambert("#f4ead2"), 0, 0, 0.005, group);
+  box(w + 0.1, h + 0.1, 0.06, lambert("#f4ead2"), 0, 0, 0.015, group);
   const mat = new THREE.MeshBasicMaterial({ color: "#1a2438", toneMapped: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  mesh.position.z = 0.045;
+  mesh.position.z = 0.052;
   group.add(mesh);
   return { group, mesh, mat };
 }
@@ -205,7 +205,7 @@ export function dominantHue(src: CanvasImageSource): { h: number; s: number } | 
 // ---------------------------------------------------------------------------
 // A wall: faces +z, its body sits behind the face. `door` is null for a solid wall.
 // ---------------------------------------------------------------------------
-function buildWall(S: Shared, wallMat: THREE.Material, wainMat: THREE.Material, len: number, door: number | null, plaque?: string) {
+function buildWall(S: Shared, wallMat: THREE.Material, wainMat: THREE.Material, len: number, door: number | null, plaque?: string, trimInset = 0) {
   const { H, wall } = ROOM;
   const g = new THREE.Group();
   if (door === null) {
@@ -229,15 +229,19 @@ function buildWall(S: Shared, wallMat: THREE.Material, wainMat: THREE.Material, 
       g.add(p);
     }
   }
-  // wainscot + rail run along the wall but stop at the doorway
-  const spans: Array<[number, number]> = door === null ? [[-len / 2, len / 2]] : [[-len / 2, door - 1.5], [door + 1.5, len / 2]];
+  // wainscot + rail stop cleanly short of perpendicular corner walls (`trimInset`) so corners never z-fight
+  const edge = len / 2 - trimInset;
+  const spans: Array<[number, number]> = door === null ? [[-edge, edge]] : [[-edge, door - 1.5], [door + 1.5, edge]];
   for (const [x0, x1] of spans) {
     if (x1 - x0 < 0.05) continue;
     box(x1 - x0, 1.05, 0.12, wainMat, (x0 + x1) / 2, 0.525, 0, g);
     box(x1 - x0, 0.05, 0.16, S.gold, (x0 + x1) / 2, 1.08, 0.02, g);
   }
-  box(len, 0.22, 0.22, wainMat, 0, H - 0.11, 0.05, g);
-  box(len, 0.04, 0.26, S.gold, 0, H - 0.24, 0.06, g);
+  const crownLen = len - trimInset * 2;
+  if (crownLen > 0.1) {
+    box(crownLen, 0.22, 0.22, wainMat, 0, H - 0.11, 0.05, g);
+    box(crownLen, 0.04, 0.26, S.gold, 0, H - 0.24, 0.06, g);
+  }
   return g;
 }
 
@@ -288,17 +292,23 @@ export function buildRoom(i: number, S: Shared, ex: MuseumExhibit | null, nextTi
   ceil.position.set(0, H, cz);
   g.add(ceil);
 
-  // four walls
-  const front = buildWall(S, wallMat, wainMat, W, 0);
-  front.position.set(0, 0, -wall);
-  front.rotation.y = Math.PI;
-  g.add(front);
-  const back = buildWall(S, wallMat, wainMat, W, null);
+  // four walls (side walls inset their trims cleanly at corners so no coplanar overlap occurs; Room 0 omits duplicate front arch frame behind Foyer doors)
+  if (i > 0) {
+    const front = buildWall(S, wallMat, wainMat, W, 0, undefined, 0.22);
+    front.position.set(0, 0, -wall);
+    front.rotation.y = Math.PI;
+    g.add(front);
+  } else {
+    const frontWall = new THREE.Mesh(S.arch(W, 0), wallMat);
+    frontWall.rotation.y = Math.PI;
+    g.add(frontWall);
+  }
+  const back = buildWall(S, wallMat, wainMat, W, null, undefined, 0.22);
   back.position.set(0, 0, -L + wall);
   g.add(back);
   for (const s of [-1, 1] as const) {
     const hasDoor = spec.exit?.side === s;
-    const w = buildWall(S, wallMat, wainMat, L, hasDoor ? s * (spec.exit!.z + L / 2) : null, hasDoor ? nextTitle : undefined);
+    const w = buildWall(S, wallMat, wainMat, L, hasDoor ? s * (spec.exit!.z + L / 2) : null, hasDoor ? nextTitle : undefined, 0.34);
     w.position.set(s * (half - wall), 0, cz);
     w.rotation.y = -s * (Math.PI / 2);
     g.add(w);
@@ -347,11 +357,11 @@ export function buildRoom(i: number, S: Shared, ex: MuseumExhibit | null, nextTi
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 2.6, h + 2.4), glowMat);
     glow.position.z = 0.01;
     pg.add(glow);
-    box(w + 0.26, h + 0.26, 0.08, S.gold, 0, 0, 0.04, pg);
-    box(w + 0.12, h + 0.12, 0.1, lambert("#1c0f12"), 0, 0, 0.05, pg);
+    box(w + 0.26, h + 0.26, 0.08, S.gold, 0, 0, 0.03, pg);
+    box(w + 0.12, h + 0.12, 0.08, lambert("#1c0f12"), 0, 0, 0.055, pg);
     const mat = new THREE.MeshBasicMaterial({ color: "#1a2438", toneMapped: false });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    mesh.position.z = 0.125;
+    mesh.position.z = 0.105;
     mesh.userData.poster = ex.index;
     pg.add(mesh);
     fade.push({ mat, k: 0, ready: false });

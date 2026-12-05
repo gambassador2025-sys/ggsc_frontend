@@ -217,12 +217,13 @@ export function buildDoorWall() {
 
   const leaf = (dir: 1 | -1) => {
     const pivot = new THREE.Group();
-    pivot.position.set(dir * 1.5, 0, -0.06);
-    const body = box(1.5, 3.3, 0.1, wood, -dir * 0.75, 1.65, 0, pivot);
-    for (const [py, ph] of [[0.95, 1.2], [2.55, 1.2]] as const) {
-      box(1.0, ph, 0.04, lambert("#4a2a1d"), -dir * 0.75, py, 0.05, pivot);
+    pivot.position.set(dir * 1.5, 0.01, -0.06);
+    const body = box(1.46, 3.28, 0.1, wood, -dir * 0.75, 1.64, 0, pivot);
+    for (const [py, ph] of [[1.04, 1.06], [2.48, 1.16]] as const) {
+      box(1.0, ph, 0.04, lambert("#4a2a1d"), -dir * 0.75, py, 0.055, pivot);
     }
-    box(1.5, 0.3, 0.12, gold, -dir * 0.75, 0.25, 0, pivot);
+    // Kickplate sits cleanly below the lower recessed panel with zero shared X/Y faces
+    box(1.42, 0.24, 0.13, gold, -dir * 0.75, 0.14, 0, pivot);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), gold);
     knob.position.set(-dir * 1.3, 1.5, 0.12);
     pivot.add(knob);
@@ -239,7 +240,7 @@ export function buildDoorWall() {
 // ---------- Velvet curtain: two pleated panels that gather up and to the sides ----------
 const CW = 4.7;
 const CH = 5.4;
-const CSEG_X = 34;
+const CSEG_X = 56;
 const CSEG_Y = 12;
 
 export function buildCurtain() {
@@ -259,9 +260,9 @@ export function buildCurtain() {
       // d0: distance from the centre seam (0..CW); y0: height from the floor
       d0[i] = side === -1 ? CW / 2 - px : px + CW / 2;
       y0[i] = py + CH / 2;
-      const pleat = 0.5 + 0.5 * Math.sin(d0[i] * 15);
-      const shade = 0.42 + 0.58 * pleat;
-      const vShade = 0.72 + 0.28 * (y0[i] / CH);
+      const pleat = 0.5 + 0.5 * Math.sin(d0[i] * 14);
+      const shade = 0.44 + 0.56 * pleat;
+      const vShade = 0.74 + 0.26 * (y0[i] / CH);
       colors[i * 3] = base.r * shade * vShade * 2.1;
       colors[i * 3 + 1] = base.g * shade * vShade * 2.1;
       colors[i * 3 + 2] = base.b * shade * vShade * 2.1;
@@ -269,6 +270,7 @@ export function buildCurtain() {
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
     group.add(mesh);
     panels.push({ geo, d0, y0, side });
   }
@@ -281,7 +283,7 @@ export function buildCurtain() {
         const d = d0[i] + (CW - d0[i]) * gather;
         const h = Math.max(0, 1 - y0[i] / CH);
         const lift = k * 3.1 * Math.pow(h, 1.4) * (1 - 0.55 * (d0[i] / CW));
-        const pleat = Math.sin(d0[i] * 15) * (0.05 + 0.2 * k);
+        const pleat = Math.sin(d0[i] * 14) * (0.04 + 0.12 * k);
         pos.setXYZ(i, side * (0.02 + d), y0[i] + lift, pleat);
       }
       pos.needsUpdate = true;
@@ -289,15 +291,15 @@ export function buildCurtain() {
   };
   update(0);
 
-  // Gilded pelmet with tassels
+  // Gilded pelmet positioned well clear in front of curtain folds at all open/closed states
   const gold = lambert(COLORS.gold, { emissive: "#2b1f06" });
-  box(CW * 2 + 0.3, 0.75, 0.6, lambert("#4d1220"), 0, CH + 0.12, 0.05, group);
-  box(CW * 2 + 0.4, 0.09, 0.66, gold, 0, CH - 0.28, 0.05, group);
-  box(CW * 2 + 0.4, 0.09, 0.66, gold, 0, CH + 0.52, 0.05, group);
+  box(CW * 2 + 0.3, 0.7, 0.34, lambert("#4d1220"), 0, CH + 0.16, 0.28, group);
+  box(CW * 2 + 0.4, 0.09, 0.4, gold, 0, CH - 0.2, 0.28, group);
+  box(CW * 2 + 0.4, 0.09, 0.4, gold, 0, CH + 0.52, 0.28, group);
   const tassel = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.3, 6), gold, 28);
   const m4 = new THREE.Matrix4();
   for (let i = 0; i < 28; i++) {
-    m4.makeRotationX(Math.PI).setPosition(-CW + 0.25 + (i * (CW * 2 - 0.5)) / 27, CH - 0.48, 0.38);
+    m4.makeRotationX(Math.PI).setPosition(-CW + 0.25 + (i * (CW * 2 - 0.5)) / 27, CH - 0.4, 0.48);
     tassel.setMatrixAt(i, m4);
   }
   group.add(tassel);
@@ -379,11 +381,11 @@ export function buildHall() {
 }
 
 export function buildFoyerFloor() {
-  const geo = new THREE.PlaneGeometry(16, FOYER_Z + 1);
-  tileUV(geo, 1.6, [16, FOYER_Z + 1]);
+  const geo = new THREE.PlaneGeometry(16, FOYER_Z);
+  tileUV(geo, 1.6, [16, FOYER_Z]);
   const m = new THREE.Mesh(geo, lambert("#ffffff", { map: woodTex() }));
   m.rotation.x = -Math.PI / 2;
-  m.position.set(0, 0, (FOYER_Z - 1) / 2);
+  m.position.set(0, 0, FOYER_Z / 2);
   return m;
 }
 

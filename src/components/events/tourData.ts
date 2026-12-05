@@ -86,23 +86,30 @@ function firstSentences(text: string, max: number) {
 
 const when = (d?: string, v?: string) => [d, v].filter(Boolean).join(", at ");
 
-// Different openers per room so the guide never sounds like a template
+// Warm, heartfelt memories per room so visitors feel the students & friendships behind every event
 const REVEAL: Array<(t: string, w: string) => string> = [
-  (t, w) => `Come in, come in! This first room is ${t}. ${w}.`,
-  (t, w) => `Mind the step. Welcome to ${t}. ${w}.`,
-  (t, w) => `Ah, this next one is a favourite of mine: ${t}. ${w}.`,
-  (t, w) => `Right this way. ${t} — ${w}.`,
-  (t, w) => `Careful, it's a little crowded in here with memories. This is ${t}. ${w}.`,
-  (t, w) => `And now the room I'm proudest of. ${t}. ${w}.`,
+  (t, w) => `Come on in! I still remember the excited morning chatter before our very first slide loaded — welcome to ${t}, ${w}.`,
+  (t, w) => `Look around for a moment… you can almost hear footsteps echoing down the corridor! This is ${t}, ${w}.`,
+  (t, w) => `Oh, I love this room — nobody wanted to log off when the night ended! Step into ${t}, ${w}.`,
+  (t, w) => `Breathe in, focus mode! Sixty unforgettable minutes of friends leaning over glowing keyboards — welcome to ${t}, ${w}.`,
+  (t, w) => `Slow your pace just a little in here… this gallery always feels like a warm hug. This is ${t}, ${w}.`,
+  (t, w) => `And finally, the room closest to my heart — where tradition met pixels and imagination. Welcome to ${t}, ${w}.`,
 ];
-const POSTER: string[] = ["Look at this poster. ", "Come a little closer. ", "Have a look at this one! ", "Every poster has a story behind it. ", "This is where it all started. ", "I could stand here all day. "];
+const POSTER: string[] = [
+  "Look closely at this poster — ",
+  "Come stand right beside me for this one — ",
+  "See this artwork on the wall? ",
+  "Every single line on this poster brings someone's late-night smile back — ",
+  "I could linger in front of this frame forever — ",
+  "My favorite part of the whole journey starts right here — ",
+];
 const PHOTOS: Array<(h: string) => string> = [
-  (h) => `And these frames are from the day itself. People still talk about ${h}.`,
-  (h) => `Here are the photos from that day. What I remember most: ${h}.`,
-  (h) => `These pictures say it better than I can. ${h}, to name a few things.`,
-  (h) => `Have a look at the wall of photos. ${h}. That was a good day.`,
-  (h) => `A few photos from the day. I'd happily relive ${h}.`,
-  (h) => `Take your time with these frames. ${h}.`,
+  (h) => `And look at these real snapshots — strangers helping strangers debug like lifelong friends. Highlights that still warm my circuits: ${h}.`,
+  (h) => `Right across here are the faces from that afternoon — so much laughter and teamwork around ${h}!`,
+  (h) => `If photos could laugh out loud, this wall would be the loudest in the building — ${h}, cheered on past midnight.`,
+  (h) => `Stand with me by these memories — every smile you see here made ${h} mean everything to us.`,
+  (h) => `Just look at the quiet honesty captured in these frames — turning ${h} into memories we still talk about.`,
+  (h) => `Each flyer on this wall carries a student's own brushstroke and heart — celebrating ${h}.`,
 ];
 
 export interface Lines {
@@ -120,13 +127,13 @@ export function linesFor(roomIndex: number): Lines {
   const h = list(hl);
   const body = firstSentences(ev.desc || ev.tagline, 150);
   return {
-    reveal: o.reveal ?? REVEAL[roomIndex % REVEAL.length](ev.title, w ? `${w.charAt(0).toUpperCase()}${w.slice(1)}` : "Another day we'll never forget").replace(/\.\./g, "."),
+    reveal: o.reveal ?? REVEAL[roomIndex % REVEAL.length](ev.title, w || "a day our whole chapter remembers fondly").replace(/\.\./g, "."),
     poster: o.poster ?? `${POSTER[roomIndex % POSTER.length]}${body}`,
-    photos: o.photos ?? (h ? PHOTOS[roomIndex % PHOTOS.length](h) : `And these frames are from the day itself.`),
+    photos: o.photos ?? (h ? PHOTOS[roomIndex % PHOTOS.length](h) : `These photos always remind me why showing up together matters most.`),
   };
 }
 
-export const CLOSING = `And that's the whole house! Every room was filled by people who showed up, asked questions and stayed a little too late. That's GGSC. Come back any time.`;
+export const CLOSING = `You walked through every single door with me — thank you from the bottom of my heart. Every poster and photo here only exists because students showed up with curiosity, helped one another, and stayed a little past sunset. That's GGSC — and there's always a spot saved for you.`;
 
 /* -------------------------------- timeline -------------------------------- */
 // Lengths are in screen heights of scrolling.
@@ -142,18 +149,18 @@ export interface BeatMeta {
 
 export function buildBeatMeta(): BeatMeta[] {
   const out: BeatMeta[] = [
-    { id: "intro", kind: "intro", room: -1, len: LEN.intro, say: "I'm Geo — give me just a moment to draw back the curtains and welcome you inside!" },
-    { id: "enter", kind: "move", room: 0, len: LEN.enter, say: "Right this way — follow me through the doors into the GGSC House!" },
+    { id: "intro", kind: "intro", room: -1, len: LEN.intro, say: "Hi friend! I'm Geo — give me two steps to open the curtains and ring the welcome bell for you!" },
+    { id: "enter", kind: "move", room: 0, len: LEN.enter, say: "Right this way! Walk with me through the doors — I can't wait to show you inside." },
   ];
   for (let i = 0; i < EVENTS.length; i++) {
     const l = linesFor(i);
     const hasPhotos = EVENTS[i].moments.length > 0;
     const nextTitle = EVENTS[i + 1]?.event?.title ?? "The Archive";
     out.push({ id: "reveal", kind: "stop", room: i, len: LEN.reveal, say: l.reveal });
-    out.push({ id: "hop", kind: "move", room: i, len: LEN.hop, say: "Come take a closer look at the main event poster on this wall." });
+    out.push({ id: "hop", kind: "move", room: i, len: LEN.hop, say: "Come closer with me to the main wall — let me show you how this one began!" });
     out.push({ id: "poster", kind: "stop", room: i, len: LEN.poster, say: l.poster });
     if (hasPhotos) {
-      out.push({ id: "hop", kind: "move", room: i, len: LEN.hop, say: "Right across the room — let me show you the real moments from that day." });
+      out.push({ id: "hop", kind: "move", room: i, len: LEN.hop, say: "Now turn just across the hall — these are the real smiles we captured that day." });
       out.push({ id: "photos", kind: "stop", room: i, len: LEN.photos, say: l.photos });
     }
     out.push({
@@ -161,7 +168,7 @@ export function buildBeatMeta(): BeatMeta[] {
       kind: "move",
       room: i + 1,
       len: LEN.room,
-      say: i + 1 === LAST_ROOM ? "Through this final archway waits our Archive Hall." : `Come along through this archway into ${nextTitle}.`,
+      say: i + 1 === LAST_ROOM ? "One last doorway together — let's step into the GGSC Archive Hall." : `Step through this doorway with me into ${nextTitle}…`,
     });
   }
   out.push({ id: "closing", kind: "stop", room: LAST_ROOM, len: LEN.closing, say: CLOSING });

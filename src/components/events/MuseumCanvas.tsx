@@ -135,11 +135,13 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
     // ---------- World ----------
     const world = new THREE.Group();
     scene.add(world);
-    world.add(buildFoyerFloor());
+    const foyerFloor = buildFoyerFloor();
+    foyerFloor.position.y = -0.004;
+    world.add(foyerFloor);
     const doorWall = buildDoorWall();
     world.add(doorWall.group);
     const curtain = buildCurtain();
-    curtain.group.position.z = 0.3;
+    curtain.group.position.z = 0.48;
     world.add(curtain.group);
     const bell = buildBell();
     bell.group.position.copy(BELL_POS);
@@ -204,6 +206,10 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
     let walkA: THREE.AnimationAction | null = null;
     let walkArmA: THREE.AnimationAction | null = null;
     let poseA: THREE.AnimationAction | null = null;
+    let yesA: THREE.AnimationAction | null = null;
+    let greetA: THREE.AnimationAction | null = null;
+    let thumbsA: THREE.AnimationAction | null = null;
+    let danceA: THREE.AnimationAction | null = null;
     let hand: THREE.Object3D | null = null;
 
     // ---------- State ----------
@@ -215,7 +221,7 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       holdingRope: false,
       cam: new THREE.Vector3(0, 1.9, 7.4),
       look: new THREE.Vector3(0, 2.4, 0),
-      g: { x: 5.2, z: FOYER_GUIDE_Z, omega: -Math.PI / 2, mirror: 1 as 1 | -1, walkW: 0, armW: 0, armT: 0 },
+      g: { x: 5.2, z: FOYER_GUIDE_Z, omega: -Math.PI / 2, mirror: 1 as 1 | -1, walkW: 0, armW: 0, armT: 0, greetW: 0, thumbsW: 0, danceW: 0, nodW: 0, hopY: 0 },
       px: 0,
       py: 0,
       pxT: 0,
@@ -282,6 +288,8 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
         if (press > 0.9 && S.ringT >= 1) S.ringT = 0;
       }
       if (t < T.releaseEnd) S.bellPress = 0;
+      g.greetW = t > T.pressEnd + 0.05 ? 1 : 0;
+      g.hopY = S.bellPress * 0.14;
 
       S.curtainK = seg(t, T.raiseEnd + 0.3, T.pullEnd + 0.5);
       S.doorK = seg(t, T.doorStart, T.doorEnd);
@@ -311,16 +319,26 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
         const find = (n: string) => gltf.animations.find((a) => a.name === n)!;
         const walk = find("Walking");
         const wave = find("Wave");
+        const yes = find("Yes");
+        const thumbs = find("ThumbsUp");
+        const dance = find("Dance");
         mixer = new THREE.AnimationMixer(model);
         idleA = mixer.clipAction(find("Idle"));
         walkA = mixer.clipAction(new THREE.AnimationClip("walkBody", walk.duration, walk.tracks.filter((t) => !isRightArm(t.name))));
         walkArmA = mixer.clipAction(new THREE.AnimationClip("walkArm", walk.duration, walk.tracks.filter((t) => isRightArm(t.name))));
         poseA = mixer.clipAction(new THREE.AnimationClip("pose", wave.duration, wave.tracks.filter((t) => isRightArm(t.name))));
         poseA.timeScale = 0;
-        for (const a of [idleA, walkA, walkArmA, poseA]) {
+        yesA = mixer.clipAction(new THREE.AnimationClip("yesNod", yes.duration, yes.tracks.filter((t) => !isRightArm(t.name))));
+        yesA.setLoop(THREE.LoopOnce, 1);
+        yesA.clampWhenFinished = false;
+        greetA = mixer.clipAction(wave);
+        thumbsA = mixer.clipAction(thumbs);
+        danceA = mixer.clipAction(new THREE.AnimationClip("softDance", dance.duration, dance.tracks.filter((t) => !isRightArm(t.name))));
+        for (const a of [idleA, walkA, walkArmA, poseA, greetA, thumbsA, danceA]) {
           a.setEffectiveWeight(a === idleA ? 1 : 0);
           a.play();
         }
+        yesA.setEffectiveWeight(0);
         guideRoot.visible = true;
         cbRef.current.onReady();
         queueFrame();
@@ -574,7 +592,7 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       const activeInspect = inspectedRef.current;
       const hasInspect = activeInspect !== null && activeInspect.kind !== "terminal";
       // A settled view only needs ~30fps for the idle animation
-      if (settled && !S.g.walkW && !hasInspect && inspectW < 0.005 && last && elapsed < 30 && !hoverDirty) {
+      if (settled && !S.g.walkW && !yesA?.isRunning() && !hasInspect && inspectW < 0.005 && last && elapsed < 30 && !hoverDirty) {
         raf = requestAnimationFrame(frame);
         return;
       }
@@ -595,6 +613,12 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
         S.beat = i;
         cbRef.current.onBeat(i);
         ensureNear(Math.max(0, beat.meta.room));
+        if (beat.meta.kind === "stop" && yesA) {
+          yesA.reset();
+          yesA.setEffectiveWeight(0.82);
+          yesA.play();
+          g.nodW = 1;
+        }
       }
       let busy = !settled;
 
@@ -606,12 +630,14 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       if (beat.meta.kind === "intro") {
         applyIntro(f * T.doorEnd);
         omegaGoal = g.omega;
+        g.thumbsW = damp(g.thumbsW, 0, 6, dt);
         showBubble = seg(f, 0.28, 0.45);
       } else {
         S.curtainK = 1;
         S.doorK = 1;
         S.bellPress = 0;
         S.holdingRope = false;
+        g.hopY = 0;
         g.armT = damp(g.armT, 0.32 + 0.01 * Math.sin(clock * 2.0), 8, dt);
         if (beat.meta.kind === "stop") {
           const s = beat.stop!;
@@ -623,6 +649,10 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
           g.mirror = s.mirror;
           omegaGoal = s.omega;
           armGoal = s.point ? 1 : 0;
+          g.greetW = damp(g.greetW, beat.meta.id === "reveal" ? Math.sin(Math.PI * seg(f, 0.08, 0.65)) * 0.65 : 0, 6, dt);
+          const wantThumbs = beat.meta.id === "closing" || (beat.meta.id === "photos" && f > 0.72);
+          g.thumbsW = damp(g.thumbsW, wantThumbs ? 0.85 : 0, 5, dt);
+          if (beat.meta.id === "photos" && f > 0.72) armGoal = 0;
           showBubble = 1;
         } else {
           const ug = ease(clamp01(f / 0.94));
@@ -636,12 +666,16 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
           beat.cam!.getPointAt(uc, S.cam);
           beat.look!.getPointAt(uc, S.look);
           walkGoal = f > 0.015 && f < 0.985 ? 1 : 0;
+          g.greetW = damp(g.greetW, 0, 8, dt);
+          g.thumbsW = damp(g.thumbsW, 0, 8, dt);
           showBubble = beat.meta.say ? 1 : 0;
         }
         g.omega = dampAngle(g.omega, omegaGoal, 9, dt);
         g.walkW = damp(g.walkW, walkGoal, 10, dt);
         g.armW = damp(g.armW, armGoal, 6, dt);
       }
+      g.danceW = damp(g.danceW, beat.meta.id === "closing" ? 0.35 : 0, 4, dt);
+      g.nodW = damp(g.nodW, yesA?.isRunning() ? 0.8 : 0, 5, dt);
       if (hasInspect) showBubble = 0;
       if (Math.abs(g.walkW - walkGoal) > 0.01 || Math.abs(g.armW - armGoal) > 0.01) busy = true;
 
@@ -706,18 +740,24 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       }
       rope.visible = tassel.visible = S.doorK < 0.02;
 
-      // guide: position, facing (kept in world terms, whichever hand is raised), animation weights
-      guideRoot.position.set(g.x, 0, g.z);
+      // guide: position, cheerful hop/curious tilt, facing, animation weights
+      guideRoot.position.set(g.x, g.hopY, g.z);
       guideMirror.scale.x = g.mirror;
       guideYaw.rotation.y = Math.atan2(g.mirror * Math.sin(g.omega), Math.cos(g.omega));
+      guideYaw.rotation.z = Math.sin(clock * 1.9) * 0.042 * (1 - g.walkW);
       if (mixer && idleA && walkA && walkArmA && poseA) {
-        idleA.setEffectiveWeight(1 - g.walkW);
+        const bodyCalm = Math.max(0, 1 - g.walkW - g.greetW - g.thumbsW - g.danceW);
+        idleA.setEffectiveWeight(bodyCalm);
         walkA.setEffectiveWeight(g.walkW);
         walkA.timeScale = 1.25;
         walkArmA.timeScale = 1.25;
         walkArmA.setEffectiveWeight(g.walkW * (1 - g.armW));
-        poseA.setEffectiveWeight(g.armW);
+        poseA.setEffectiveWeight(g.armW * (1 - g.greetW) * (1 - g.thumbsW));
         poseA.time = g.armT;
+        greetA?.setEffectiveWeight(g.greetW * (1 - g.walkW));
+        thumbsA?.setEffectiveWeight(g.thumbsW * (1 - g.walkW));
+        danceA?.setEffectiveWeight(g.danceW * (1 - g.walkW));
+        yesA?.setEffectiveWeight(g.nodW * (1 - g.walkW));
         mixer.update(dt);
       }
       if (S.holdingRope && hand) {
@@ -726,10 +766,10 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
         setRope();
       }
 
-      // only rooms near the camera or the guide are drawn
+      // keep current room + adjacent rooms consistently mounted without distance-threshold blinking
+      const activeRoom = Math.max(0, beat.meta.room);
       for (const r of rooms) {
-        const c = centers[r.index];
-        r.group.visible = r.index === beat.meta.room || Math.hypot(c.x - S.cam.x, c.z - S.cam.z) < 14 || Math.hypot(c.x - g.x, c.z - g.z) < 14;
+        r.group.visible = Math.abs(r.index - activeRoom) <= 2;
       }
 
       // poster glow, fade-ins
