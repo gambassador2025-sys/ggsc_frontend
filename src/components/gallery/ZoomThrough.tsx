@@ -206,10 +206,11 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
         const depth = clamp(1.6 - s.d, 0.2, 1.4);
         const px = -look.sx * 28 * depth * grow;
         const py = -look.sy * 18 * depth * grow;
+        const sySafe = w < 640 && Math.abs(s.y) < 0.22 ? (s.y >= 0 ? 0.22 : -0.22) : s.y;
         const q = P / (P - Math.min(z, P * 0.95));
-        node.style.transform = `translate(-50%, -50%) translate(${((s.x * w * grow + px) * q).toFixed(1)}px, ${((s.y * h * grow + py + drift * grow) * q).toFixed(1)}px) scale(${(q / QMAX).toFixed(5)})`;
+        node.style.transform = `translate(-50%, -50%) translate(${((s.x * w * grow + px) * q).toFixed(1)}px, ${((sySafe * h * grow + py + drift * grow) * q).toFixed(1)}px) scale(${(q / QMAX).toFixed(5)})`;
         if (sized !== w) {
-          node.style.width = `${(s.s * w * grow * (w < 640 ? 1.9 : 1) * QMAX).toFixed(1)}px`;
+          node.style.width = `${(s.s * w * grow * (w < 640 ? 1.5 : 1) * QMAX).toFixed(1)}px`;
           node.style.borderRadius = `${(RADIUS * grow * QMAX).toFixed(2)}px`;
         }
         const fog = clamp((z + back + P * 1.35) / (P * 0.5), 0, 1) * clamp(arrive * 4, 0, 1);
@@ -267,8 +268,8 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
         <h2
           ref={title}
           aria-label={headline}
-          className="pointer-events-none absolute left-1/2 top-1/2 z-[5] w-[92vw] whitespace-nowrap text-center text-[clamp(1.7rem,6.4vw,6rem)] font-semibold uppercase leading-[0.95] tracking-[-0.01em] text-royal-dark will-change-transform"
-          style={{ textShadow: "0 0 28px rgba(250,249,246,0.9), 0 0 8px rgba(250,249,246,0.7)" }}
+          className="pointer-events-none absolute left-1/2 top-1/2 z-[15] w-[92vw] whitespace-nowrap text-center text-[clamp(1.3rem,5.2vw,6rem)] font-semibold uppercase leading-[0.95] tracking-[-0.01em] text-royal-dark will-change-transform"
+          style={{ textShadow: "0 0 28px rgba(250,249,246,0.95), 0 0 10px rgba(250,249,246,0.85)" }}
         >
           {parts.map((word, i) => (
             <span
@@ -277,11 +278,10 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
               ref={(el) => {
                 words.current[i] = el;
               }}
-              className="inline-block will-change-transform"
+              className={`inline-block will-change-transform ${i < parts.length - 1 ? "mr-[0.26em]" : ""}`}
               style={{ opacity: 0 }}
             >
               {word}
-              {i < parts.length - 1 ? " " : null}
             </span>
           ))}
         </h2>
@@ -301,6 +301,7 @@ export function ZoomThrough({ items, headline, children, length = 3, className =
           .zoom-outro[data-arrived="true"] { opacity: 1; transition-duration: 0.6s; }
           .zoom-outro :is(h1, h2, h3, p, a, button) { transform: translateY(24px); opacity: 0; transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
           .zoom-outro[data-arrived="true"] :is(h1, h2, h3, p, a, button) { transform: none; opacity: 1; transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+          .zoom-outro[data-arrived="true"] :is(a, button) { pointer-events: auto; }
           .zoom-outro[data-arrived="true"] :is(p) { transition-delay: 0.12s; }
           .zoom-outro[data-arrived="true"] :is(a, button) { transition-delay: 0.22s; }
           @media (prefers-reduced-motion: reduce) { .zoom-outro, .zoom-outro * { transition: none !important; } }

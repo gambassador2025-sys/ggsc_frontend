@@ -14,10 +14,10 @@ export const COLORS = {
 
 export const FOYER_Z = 9;
 
-const lambert = (color: string, extra: THREE.MeshLambertMaterialParameters = {}) =>
+export const lambert = (color: string, extra: THREE.MeshLambertMaterialParameters = {}) =>
   new THREE.MeshLambertMaterial({ color, ...extra });
 
-const box = (
+export const box = (
   w: number,
   h: number,
   d: number,
@@ -33,7 +33,7 @@ const box = (
   return m;
 };
 
-function canvasTexture(
+export function canvasTexture(
   w: number,
   h: number,
   draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
@@ -51,7 +51,7 @@ function canvasTexture(
 }
 
 // Scales UVs so one texture tile covers `tile` world units
-function tileUV(geo: THREE.BufferGeometry, tile: number | [number, number], size?: [number, number]) {
+export function tileUV(geo: THREE.BufferGeometry, tile: number | [number, number], size?: [number, number]) {
   const uv = geo.attributes.uv as THREE.BufferAttribute;
   const [sw, sh] = size ?? [1, 1];
   const [tu, tv] = Array.isArray(tile) ? tile : [tile, tile];
@@ -110,7 +110,7 @@ const panelTex = () =>
     true
   );
 
-const woodTex = () =>
+export const woodTex = () =>
   canvasTexture(
     256,
     256,

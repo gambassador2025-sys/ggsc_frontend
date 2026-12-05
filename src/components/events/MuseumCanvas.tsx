@@ -1,47 +1,38 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { ALL_MOMENTS, MUSEUM_EXHIBITS, HALL, type MuseumExhibit } from "./museumExhibits";
-import {
-  COLORS,
-  POSTER_X,
-  POSTER_Y,
-  buildBell,
-  buildCurtain,
-  buildDoorWall,
-  buildFoyerFloor,
-  buildFrame,
-  buildHall,
-  buildTerminal,
-  glowTexture,
-} from "./museumProps";
+import { COMMUNITY_MOMENT } from "./museumExhibits";
+import { COLORS, buildBell, buildCurtain, buildDoorWall, buildFoyerFloor, buildTerminal, glowTexture } from "./museumProps";
+import { buildRoom, dominantHue, makeShared, type RoomBuild } from "./roomsBuild";
+import { buildBeats, locate, type Beat } from "./tourTimeline";
+import { EVENTS, LAST_ROOM, PLACEMENTS, ROOM, ROOM_COUNT, TOTAL_LEN, toWorld } from "./tourData";
 
-export type MuseumPhase = "loading" | "curtain" | "intro" | "hall";
-
-export interface MuseumControls {
-  skipIntro: () => void;
-  replayIntro: () => void;
-}
+export type PickEvent = { kind: "poster"; index: number } | { kind: "photo"; room: number; index: number } | { kind: "terminal" };
 
 interface MuseumCanvasProps {
-  activeIndex: number;
-  introSeen: boolean;
-  onSelect: (index: number) => void;
-  onPhase: (phase: MuseumPhase, caption: string) => void;
+  /** the tall element whose scroll position drives the tour */
+  wrapRef: React.RefObject<HTMLElement | null>;
+  bubbleRef: React.RefObject<HTMLDivElement | null>;
+  progressRef: React.RefObject<HTMLDivElement | null>;
+  inspected: PickEvent | null;
+  onPick: (e: PickEvent) => void;
+  onBeat: (index: number) => void;
+  onColor: (room: number, hex: string) => void;
+  onReady: () => void;
   onError: () => void;
-  controlsRef: React.MutableRefObject<MuseumControls | null>;
 }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (x: number) => x * x * (3 - 2 * x);
 const seg = (t: number, a: number, b: number) => ease(clamp01((t - a) / (b - a)));
-const damp = (cur: number, target: number, lambda: number, dt: number) =>
-  cur + (target - cur) * (1 - Math.exp(-lambda * dt));
+const damp = (cur: number, target: number, lambda: number, dt: number) => cur + (target - cur) * (1 - Math.exp(-lambda * dt));
 const dampAngle = (cur: number, target: number, lambda: number, dt: number) => {
   const d = Math.atan2(Math.sin(target - cur), Math.cos(target - cur));
   return cur + d * (1 - Math.exp(-lambda * dt));
 };
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 // Intro timeline (seconds)
 const T = {
@@ -57,38 +48,15 @@ const T = {
   doorEnd: 9.6,
   tourStart: 9.2,
 };
-const CAPTIONS: Array<[number, string]> = [
-  [0, "Welcome to the GGSC Museum"],
-  [2.9, "Our guide pulls the curtain"],
-  [5.5, "Then rings the bell"],
-  [8.0, "The doors open"],
-];
-
 const GUIDE_HEIGHT = 1.55;
 const FOYER_GUIDE_Z = 0.8;
 const ROPE_ANCHOR = new THREE.Vector3(-0.1, 5.1, 0.7);
 const ROPE_REST = new THREE.Vector3(-0.1, 0.95, 1.12);
 const BELL_POS = new THREE.Vector3(-2.65, 0, 1.25);
-const PRESENT_YAW = 0.15;
-const ARCHIVE_INDEX = MUSEUM_EXHIBITS.length - 1;
+/** How fast the scroll position is allowed to be followed, in screen heights per second: it can never jump */
+const MAX_SPEED = 5;
 
 const isRightArm = (name: string) => /(Shoulder|UpperArm|LowerArm|Middle\d|Thumb\d?|Index\d?|Ring\d)R\./.test(name);
-
-function poseFor(ex: MuseumExhibit, portrait: boolean) {
-  if (ex.kind === "archive") {
-    return { cam: new THREE.Vector3(0, 1.6, ex.z + 3.0), look: new THREE.Vector3(0, 1.35, ex.z - 0.6) };
-  }
-  return {
-    cam: new THREE.Vector3(-ex.side * (portrait ? 0.1 : 0.3), 1.65, ex.z + 5.2),
-    look: new THREE.Vector3(ex.side * (portrait ? 1.3 : 0.95), POSTER_Y - 0.1, ex.z),
-  };
-}
-
-// The guide stands in the walkway, faces the camera and points sideways at the poster
-function spotFor(ex: MuseumExhibit) {
-  if (ex.kind === "archive") return { x: 1.7, z: ex.z + 1.4, yaw: -0.68, mirror: 1 };
-  return { x: -ex.side * 0.6, z: ex.z + 0.6, yaw: 0.15, mirror: ex.side };
-}
 
 function disposeTree(root: THREE.Object3D) {
   root.traverse((o) => {
@@ -102,22 +70,31 @@ function disposeTree(root: THREE.Object3D) {
   });
 }
 
-export default function MuseumCanvas({
-  activeIndex,
-  introSeen,
-  onSelect,
-  onPhase,
-  onError,
-  controlsRef,
-}: MuseumCanvasProps) {
-  const hostRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef(activeIndex);
-  const cbRef = useRef({ onSelect, onPhase, onError });
+async function loadScaled(src: string, maxDim: number) {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+  await img.decode();
+  const k = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * k);
+  c.height = Math.round(img.naturalHeight * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
 
+export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspected, onPick, onBeat, onColor, onReady, onError }: MuseumCanvasProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const cbRef = useRef({ onPick, onBeat, onColor, onReady, onError });
+  const inspectedRef = useRef<PickEvent | null>(inspected);
+  const wakeRef = useRef<() => void>(() => undefined);
   useEffect(() => {
-    activeRef.current = activeIndex;
-    cbRef.current = { onSelect, onPhase, onError };
-  }, [activeIndex, onSelect, onPhase, onError]);
+    cbRef.current = { onPick, onBeat, onColor, onReady, onError };
+  }, [onPick, onBeat, onColor, onReady, onError]);
+  useEffect(() => {
+    inspectedRef.current = inspected;
+    wakeRef.current();
+  }, [inspected]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -133,27 +110,27 @@ export default function MuseumCanvas({
       cbRef.current.onError();
       return;
     }
-    let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5);
     renderer.setPixelRatio(pixelRatio);
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y;outline:none";
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(COLORS.void);
-    scene.fog = new THREE.Fog(COLORS.void, 14, 44);
+    scene.fog = new THREE.Fog(COLORS.void, 16, 46);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.2, 60);
 
-    // ---------- Lights (4 total) ----------
-    scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x3a2a20, 1.5));
-    const key = new THREE.DirectionalLight(0xffe2b0, 1.3);
+    // ---------- Lights (bright sunlit museum plaster + warm tungsten accents) ----------
+    scene.add(new THREE.HemisphereLight(0xfff9ee, 0x4b3a29, 1.85));
+    const key = new THREE.DirectionalLight(0xffe8c8, 1.15);
     key.position.set(3, 8, 6);
     scene.add(key);
-    const foyerLight = new THREE.PointLight(0xffd7a0, 55, 16, 2);
-    foyerLight.position.set(0, 4.2, 4.5);
+    const foyerLight = new THREE.PointLight(0xffe3bc, 62, 18, 2);
+    foyerLight.position.set(0, 4.4, 4.5);
     scene.add(foyerLight);
-    const spot = new THREE.PointLight(0xffddaa, 30, 11, 2);
-    spot.position.set(0, 3.8, -3);
-    scene.add(spot);
+    const roomLight = new THREE.PointLight(0xfff1d6, 76, 19, 2);
+    roomLight.position.set(0, 4.4, -4.7);
+    scene.add(roomLight);
 
     // ---------- World ----------
     const world = new THREE.Group();
@@ -161,8 +138,6 @@ export default function MuseumCanvas({
     world.add(buildFoyerFloor());
     const doorWall = buildDoorWall();
     world.add(doorWall.group);
-    const hall = buildHall();
-    world.add(hall);
     const curtain = buildCurtain();
     curtain.group.position.z = 0.3;
     world.add(curtain.group);
@@ -171,15 +146,27 @@ export default function MuseumCanvas({
     world.add(bell.group);
 
     const glowMap = glowTexture();
-    const frames = MUSEUM_EXHIBITS.filter((e) => e.kind === "poster").map((ex) => {
-      const f = buildFrame(ex, glowMap);
-      world.add(f.group);
-      return { ex, ...f, fade: 0, loaded: false, hover: 0, glow: 0.12 };
-    });
-    const photoCount = ALL_MOMENTS.length;
-    const terminal = buildTerminal(photoCount, frames.length, ARCHIVE_INDEX);
-    terminal.group.position.set(0, 0, HALL.endZ + 1.0);
-    world.add(terminal.group);
+    const shared = makeShared(glowMap);
+    const rooms: RoomBuild[] = [];
+    const centers: THREE.Vector3[] = [];
+    for (let i = 0; i < ROOM_COUNT; i++) {
+      const ex = EVENTS[i] ?? null;
+      const room = buildRoom(i, shared, ex, EVENTS[i + 1]?.event?.title ?? "The Archive", i === LAST_ROOM ? 1 : Math.min(6, ex?.moments.length ?? 0));
+      const hsl = { h: 0, s: 0, l: 0 };
+      new THREE.Color(ex?.event?.accentColor ?? "#c9a24a").getHSL(hsl, THREE.SRGBColorSpace);
+      cbRef.current.onColor(i, room.setHue(i === LAST_ROOM ? 222 : hsl.h * 360, i === LAST_ROOM ? 45 : hsl.s * 100));
+      room.group.visible = i < 2;
+      world.add(room.group);
+      rooms.push(room);
+      const [cx, cz] = toWorld(PLACEMENTS[i], 0, -ROOM.L / 2);
+      centers.push(v3(cx, 0, cz));
+    }
+    document.fonts?.ready.then(() => shared.plates.forEach((d) => d()));
+
+    const terminal = buildTerminal(EVENTS.length, EVENTS.length, LAST_ROOM);
+    terminal.group.position.set(0, 0, -ROOM.L + 1.3);
+    terminal.screen.userData = { terminal: true };
+    rooms[LAST_ROOM].group.add(terminal.group);
 
     // Rope with tassel
     const ropeMat = new THREE.MeshLambertMaterial({ color: COLORS.gold, emissive: "#2b1f06" });
@@ -203,6 +190,7 @@ export default function MuseumCanvas({
     setRope();
 
     // ---------- Guide (loaded async) ----------
+    // hierarchy: root (world position) -> mirror (which hand is raised) -> yaw -> model
     const guideRoot = new THREE.Group();
     const guideMirror = new THREE.Group();
     const guideYaw = new THREE.Group();
@@ -217,102 +205,69 @@ export default function MuseumCanvas({
     let walkArmA: THREE.AnimationAction | null = null;
     let poseA: THREE.AnimationAction | null = null;
     let hand: THREE.Object3D | null = null;
-    let guideState: "loading" | "ready" | "failed" = "loading";
 
     // ---------- State ----------
     const S = {
-      phase: "loading" as MuseumPhase,
-      caption: "",
-      introT: 0,
       curtainK: 0,
       doorK: 0,
       bellPress: 0,
       ringT: 1,
-      active: -1,
+      holdingRope: false,
       cam: new THREE.Vector3(0, 1.9, 7.4),
       look: new THREE.Vector3(0, 2.4, 0),
-      camT: new THREE.Vector3(),
-      lookT: new THREE.Vector3(),
-      g: { x: 5.2, z: FOYER_GUIDE_Z, yaw: -Math.PI / 2, mirror: 1, walkW: 0, armW: 0, armT: 0, speed: 2.4, arrived: false, targetYaw: PRESENT_YAW },
-      route: [] as Array<[number, number]>,
-      holdingRope: false,
+      g: { x: 5.2, z: FOYER_GUIDE_Z, omega: -Math.PI / 2, mirror: 1 as 1 | -1, walkW: 0, armW: 0, armT: 0 },
       px: 0,
       py: 0,
       pxT: 0,
       pyT: 0,
-    };
-    const emitPhase = (phase: MuseumPhase, caption = "") => {
-      if (S.phase === phase && S.caption === caption) return;
-      S.phase = phase;
-      S.caption = caption;
-      cbRef.current.onPhase(phase, caption);
+      beat: -1,
+      y: 0,
+      yReady: false,
     };
 
     const layout = { w: 1, h: 1, portrait: false };
+    let beats: Beat[] = buildBeats(false);
     const resize = () => {
       const w = host.clientWidth || 1;
       const h = host.clientHeight || 1;
       layout.w = w;
       layout.h = h;
-      layout.portrait = w / h < 0.85;
+      const portrait = w / h < 0.85;
+      if (portrait !== layout.portrait) {
+        layout.portrait = portrait;
+        beats = buildBeats(portrait);
+      }
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
-      camera.fov = layout.portrait ? 58 : 42;
-      applyViewOffset(S.phase === "hall" ? 1 : 0);
-    };
-    let lastOffset = -1;
-    const applyViewOffset = (blend: number) => {
-      if (Math.abs(blend - lastOffset) < 0.002) return;
-      lastOffset = blend;
-      let ox = 0;
-      let oy = 0;
-      if (layout.w >= 768) ox = Math.min(200, (layout.w >= 1024 ? 384 : 330) / 2) * blend;
-      else oy = layout.h * 0.17 * blend;
-      camera.setViewOffset(layout.w, layout.h, ox, oy, layout.w, layout.h);
+      camera.fov = portrait ? 62 : 45;
+      camera.clearViewOffset();
+      camera.updateProjectionMatrix();
     };
 
-    // ---------- Intro ----------
-    const resetWorld = () => {
-      S.introT = 0;
-      S.curtainK = 0;
-      S.doorK = 0;
-      S.bellPress = 0;
-      S.ringT = 1;
-      S.holdingRope = false;
-      S.route = [];
-      Object.assign(S.g, { x: 5.2, z: FOYER_GUIDE_Z, yaw: -Math.PI / 2, mirror: 1, walkW: 0, armW: 0, armT: 0, arrived: false });
-      ropeEnd.copy(ROPE_REST);
-      setRope();
-      S.cam.set(0, 1.9, 7.4);
-      S.look.set(0, 2.4, 0);
-      curtain.update(0);
-      curtainShown = 0;
-      lastOffset = -1;
-    };
-
+    // ---------- Intro (driven by scroll, not by a clock) ----------
+    let curtainShown = 0;
     const applyIntro = (t: number) => {
       const g = S.g;
-      // Guide path
+      g.mirror = 1;
       if (t < T.walkEnd) {
         g.x = lerp(5.2, 0.67, seg(t, 0.2, T.walkEnd));
         g.walkW = t > 0.2 ? 1 : 0;
-        g.yaw = -Math.PI / 2;
+        g.omega = -Math.PI / 2;
       } else if (t < T.releaseEnd - 0.2) {
         g.x = 0.67;
         g.walkW = 0;
-        g.yaw = lerp(-Math.PI / 2, 0.25, seg(t, T.walkEnd, T.turnEnd));
+        g.omega = lerp(-Math.PI / 2, 0.25, seg(t, T.walkEnd, T.turnEnd));
       } else if (t < T.toBellEnd) {
         g.x = lerp(0.67, -2.0, seg(t, T.releaseEnd - 0.2, T.toBellEnd));
         g.walkW = 1;
-        g.yaw = -Math.PI / 2;
+        g.omega = -Math.PI / 2;
       } else {
         g.x = -2.0;
         g.walkW = 0;
-        g.yaw = lerp(-Math.PI / 2, 0.25, seg(t, T.toBellEnd, T.toBellEnd + 0.5));
+        g.omega = lerp(-Math.PI / 2, 0.25, seg(t, T.toBellEnd, T.toBellEnd + 0.5));
       }
       g.z = FOYER_GUIDE_Z;
 
-      // Arm: grab rope, pull, release, then press the bell
       if (t < T.releaseEnd) {
         g.armW = seg(t, T.walkEnd, T.walkEnd + 0.4) * (1 - seg(t, T.pullEnd, T.releaseEnd));
         g.armT = t < T.raiseEnd ? lerp(0, 0.3, seg(t, T.turnEnd - 0.2, T.raiseEnd)) : lerp(0.3, 0.13, seg(t, T.raiseEnd, T.pullEnd));
@@ -326,74 +281,13 @@ export default function MuseumCanvas({
         S.bellPress = press;
         if (press > 0.9 && S.ringT >= 1) S.ringT = 0;
       }
+      if (t < T.releaseEnd) S.bellPress = 0;
 
       S.curtainK = seg(t, T.raiseEnd + 0.3, T.pullEnd + 0.5);
       S.doorK = seg(t, T.doorStart, T.doorEnd);
 
-      // Camera: slow push-in on the foyer
       S.cam.set(Math.sin(t * 0.3) * 0.06, 1.9, 7.4 - seg(t, 0, T.doorEnd) * 0.9);
       S.look.set(0, 2.4, 0);
-
-      let caption = CAPTIONS[0][1];
-      for (const [at, text] of CAPTIONS) if (t >= at) caption = text;
-      emitPhase("intro", caption);
-    };
-
-    const routeTo = (ex: MuseumExhibit) => {
-      const s = spotFor(ex);
-      const g = S.g;
-      const pts: Array<[number, number]> = [];
-      if (g.z > 0.2) pts.push([0, 0.9], [0, -1.2]);
-      pts.push([s.x, s.z]);
-      S.route = pts;
-      let total = 0;
-      let px = g.x;
-      let pz = g.z;
-      for (const [x, z] of pts) {
-        total += Math.hypot(x - px, z - pz);
-        px = x;
-        pz = z;
-      }
-      g.speed = Math.min(6.5, Math.max(2.3, total / 1.9));
-      g.arrived = false;
-      g.targetYaw = s.yaw;
-    };
-
-    const retarget = () => {
-      const ex = MUSEUM_EXHIBITS[activeRef.current];
-      S.active = ex.index;
-      const p = poseFor(ex, layout.portrait);
-      S.camT.copy(p.cam);
-      S.lookT.copy(p.look);
-      routeTo(ex);
-    };
-
-    const beginTour = (snap: boolean) => {
-      emitPhase("hall");
-      retarget();
-      if (snap) {
-        S.cam.copy(S.camT);
-        S.look.copy(S.lookT);
-        const s = spotFor(MUSEUM_EXHIBITS[S.active]);
-        Object.assign(S.g, { x: s.x, z: s.z, yaw: s.yaw, mirror: s.mirror, arrived: true });
-        S.route = [];
-      }
-    };
-
-    const startIntro = () => {
-      resetWorld();
-      S.active = -1;
-      emitPhase(guideState === "ready" ? "curtain" : "loading");
-    };
-
-    controlsRef.current = {
-      skipIntro: () => {
-        if (S.phase === "intro" || S.phase === "curtain") beginTour(false);
-      },
-      replayIntro: () => {
-        startIntro();
-        queueFrame();
-      },
     };
 
     // ---------- Assets ----------
@@ -428,22 +322,16 @@ export default function MuseumCanvas({
           a.play();
         }
         guideRoot.visible = true;
-        guideState = "ready";
-        if (introSeen) beginTour(true);
-        else if (S.phase === "loading") emitPhase("curtain");
+        cbRef.current.onReady();
         queueFrame();
       },
       () => {
-        guideState = "failed";
-        if (!disposed) {
-          openWorld();
-          beginTour(true);
-          queueFrame();
-        }
+        cbRef.current.onReady();
+        queueFrame();
       }
     );
 
-    // Lamps on the terminal table (lightweight copy of pavilion-lamp.glb)
+    // Lamps: two on the archive terminal table, one on each room's pedestal
     loader.loadAsync("/models/pavilion-lamp-lite.glb").then(
       (gltf) => {
         if (disposed) {
@@ -458,67 +346,127 @@ export default function MuseumCanvas({
             m.opacity = 0.8;
           }
         });
-        for (const x of [-0.78, 0.78]) {
-          const lamp = x < 0 ? gltf.scene : gltf.scene.clone();
+        let first = true;
+        const place = (parent: THREE.Object3D, x: number, y: number, z: number) => {
+          const lamp = first ? gltf.scene : gltf.scene.clone();
+          first = false;
           lamp.scale.setScalar(1.5);
-          lamp.position.set(x, 0.86, HALL.endZ + 1.0);
-          world.add(lamp);
-        }
+          lamp.position.set(x, y, z);
+          parent.add(lamp);
+        };
+        for (const x of [-0.78, 0.78]) place(rooms[LAST_ROOM].group, x, 0.86, -ROOM.L + 1.3);
+        for (const r of rooms) if (r.lampSpot) place(r.group, r.lampSpot.x, 0.88, r.lampSpot.z);
         queueFrame();
       },
       () => undefined
     );
 
-    // Posters: downscaled canvas textures, loaded one by one
+    // Posters load one at a time; each room's colour comes from its poster
     const maxDim = coarse ? 720 : 1024;
     const maxAniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    const mkTex = (c: HTMLCanvasElement) => {
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      return tex;
+    };
     (async () => {
-      for (const f of frames) {
-        if (disposed || !f.ex.event) return;
+      for (const r of rooms) {
+        if (disposed) return;
+        if (!r.poster) continue;
         try {
-          const img = new Image();
-          img.decoding = "async";
-          img.src = f.ex.event.poster;
-          await img.decode();
-          const k = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-          const c = document.createElement("canvas");
-          c.width = Math.round(img.naturalWidth * k);
-          c.height = Math.round(img.naturalHeight * k);
-          c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+          const c = await loadScaled(EVENTS[r.index].event!.poster, maxDim);
           if (disposed) return;
-          const tex = new THREE.CanvasTexture(c);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.anisotropy = maxAniso;
-          f.posterMat.map = tex;
-          f.posterMat.color.setScalar(0);
-          f.posterMat.needsUpdate = true;
-          f.loaded = true;
+          r.poster.mat.map = mkTex(c);
+          r.poster.mat.color.setScalar(0);
+          r.poster.mat.needsUpdate = true;
+          r.fade[0].ready = true;
+          const hue = dominantHue(c);
+          if (hue) cbRef.current.onColor(r.index, r.setHue(hue.h, hue.s));
           queueFrame();
         } catch {
-          f.posterMat.color.set("#2a3550");
+          r.poster.mat.color.set("#2a3550");
         }
-        await new Promise((r) => setTimeout(r, 120));
+        await new Promise((res) => setTimeout(res, 120));
       }
     })();
 
-    function openWorld() {
-      S.curtainK = 1;
-      S.doorK = 1;
-    }
+    // Photo-wall pictures load only when the tour gets near their room
+    const photoLoaded = new Set<number>();
+    const photoQueue: number[] = [];
+    let photoBusy = false;
+    const pumpPhotos = async () => {
+      if (photoBusy) return;
+      photoBusy = true;
+      while (photoQueue.length && !disposed) {
+        const ri = photoQueue.shift()!;
+        const r = rooms[ri];
+        const moments = ri === LAST_ROOM ? [COMMUNITY_MOMENT] : EVENTS[ri].moments;
+        for (let k = 0; k < r.photos.length; k++) {
+          try {
+            const c = await loadScaled(moments[k].src, coarse ? 512 : 640);
+            if (disposed) return;
+            const slot = r.photos[k];
+            const tex = mkTex(c);
+            const want = slot.w / slot.h;
+            const have = c.width / c.height;
+            if (have > want) {
+              tex.repeat.x = want / have;
+              tex.offset.x = (1 - tex.repeat.x) / 2;
+            } else {
+              tex.repeat.y = have / want;
+              tex.offset.y = (1 - tex.repeat.y) / 2;
+            }
+            slot.mat.map = tex;
+            slot.mat.color.setScalar(0);
+            slot.mat.needsUpdate = true;
+            r.fade[(r.poster ? 1 : 0) + k].ready = true;
+            queueFrame();
+          } catch {
+            /* keep the placeholder */
+          }
+          await new Promise((res) => setTimeout(res, 90));
+        }
+      }
+      photoBusy = false;
+    };
+    const ensureNear = (room: number) => {
+      for (const ri of [room, room + 1]) {
+        if (ri < 0 || ri >= ROOM_COUNT || photoLoaded.has(ri) || !rooms[ri].photos.length) continue;
+        photoLoaded.add(ri);
+        photoQueue.push(ri);
+      }
+      void pumpPhotos();
+    };
 
     // ---------- Interaction ----------
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const targets: THREE.Object3D[] = [...frames.map((f) => f.poster), terminal.screen];
-    const pick = (clientX: number, clientY: number) => {
+    const pick = (clientX: number, clientY: number): PickEvent | null => {
       const r = renderer.domElement.getBoundingClientRect();
       ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
+      const targets: THREE.Object3D[] = [];
+      for (const room of rooms) {
+        if (!room.group.visible) continue;
+        if (room.poster) targets.push(room.poster.mesh);
+        for (const p of room.photos) targets.push(p.mesh);
+      }
+      if (rooms[LAST_ROOM].group.visible) targets.push(terminal.screen);
       const hit = raycaster.intersectObjects(targets, false)[0];
-      return hit ? (hit.object.userData.index as number) : -1;
+      if (!hit) return null;
+      const u = hit.object.userData;
+      if (u.terminal) return { kind: "terminal" };
+      if (typeof u.poster === "number") return { kind: "poster", index: u.poster };
+      if (typeof u.photo === "number") {
+        const room = rooms.find((rm) => rm.photos.some((p) => p.mesh === hit.object));
+        if (room) return { kind: "photo", room: room.index, index: u.photo };
+      }
+      return null;
     };
+    const pickKey = (p: PickEvent | null) => (p ? (p.kind === "photo" ? `photo:${p.room}:${p.index}` : p.kind === "poster" ? `poster:${p.index}` : "terminal") : "");
 
-    let hoverIndex = -1;
+    let hoverKey = "";
     let hoverDirty = false;
     let hoverX = 0;
     let hoverY = 0;
@@ -537,7 +485,7 @@ export default function MuseumCanvas({
     const onLeave = () => {
       S.pxT = 0;
       S.pyT = 0;
-      hoverIndex = -1;
+      hoverKey = "";
       renderer.domElement.style.cursor = "";
       queueFrame();
     };
@@ -545,13 +493,13 @@ export default function MuseumCanvas({
       down = { x: e.clientX, y: e.clientY, t: performance.now() };
     };
     const onUp = (e: PointerEvent) => {
-      if (!down || S.phase !== "hall") return;
+      if (!down) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       const quick = performance.now() - down.t < 600;
       down = null;
       if (moved > 8 || !quick) return;
-      const idx = pick(e.clientX, e.clientY);
-      if (idx >= 0) cbRef.current.onSelect(idx);
+      const hit = pick(e.clientX, e.clientY);
+      if (hit) cbRef.current.onPick(hit);
     };
     const el = renderer.domElement;
     el.addEventListener("pointermove", onMove);
@@ -566,110 +514,179 @@ export default function MuseumCanvas({
 
     // ---------- Render loop ----------
     let visible = false;
-    let gate = false;
     let raf = 0;
     let last = 0;
     let ema = 16;
     let slowFor = 0;
     let clock = 0;
-    let curtainShown = 0;
+    let frameNo = 0;
+    let bubbleW = 280;
+    let bubbleH = 90;
+    let bubbleA = 0;
+    let inspectW = 0;
+    const inspectCam = new THREE.Vector3();
+    const inspectLook = new THREE.Vector3();
+    const inspectGoalCam = new THREE.Vector3();
+    const inspectGoalLook = new THREE.Vector3();
+    const inspectNormal = new THREE.Vector3();
+    const inspectQuat = new THREE.Quaternion();
+    const inspectRight = new THREE.Vector3();
+    const inspectUp = new THREE.Vector3(0, 1, 0);
+    const head = new THREE.Vector3();
+    const tmpA = new THREE.Vector3();
+    const tmpB = new THREE.Vector3();
+    const lightGoal = new THREE.Vector3();
 
     function queueFrame() {
       if (!raf && visible && !document.hidden && !disposed) raf = requestAnimationFrame(frame);
     }
+    wakeRef.current = queueFrame;
+
+    const getInspectMesh = (item: PickEvent | null): { mesh: THREE.Mesh; h: number } | null => {
+      if (!item) return null;
+      if (item.kind === "poster") {
+        const rm = rooms.find((r) => r.poster?.index === item.index);
+        return rm?.poster ? { mesh: rm.poster.mesh, h: 2.35 } : null;
+      }
+      if (item.kind === "photo") {
+        const rm = rooms[item.room];
+        const slot = rm?.photos.find((p) => p.index === item.index);
+        return slot ? { mesh: slot.mesh, h: slot.h } : null;
+      }
+      return null;
+    };
 
     function frame(now: number) {
       raf = 0;
       if (!visible || document.hidden || disposed) return;
       const elapsed = last ? now - last : 16;
-      let busy = false;
+      const wrap = wrapRef.current;
+      if (!wrap) return;
 
-      // Settled hall view only needs ~30fps for the idle animation
-      if (S.phase === "hall" && !S.g.walkW && last && elapsed < 30 && !hoverDirty) {
+      // Where the scroll is, in screen heights. It is followed with a speed limit, so the tour can never jump.
+      const yRaw = clamp(-wrap.getBoundingClientRect().top / (layout.h || 1), 0, TOTAL_LEN);
+      if (!S.yReady) {
+        S.y = yRaw;
+        S.yReady = true;
+      }
+      const settled = Math.abs(yRaw - S.y) < 0.0005;
+
+      const activeInspect = inspectedRef.current;
+      const hasInspect = activeInspect !== null && activeInspect.kind !== "terminal";
+      // A settled view only needs ~30fps for the idle animation
+      if (settled && !S.g.walkW && !hasInspect && inspectW < 0.005 && last && elapsed < 30 && !hoverDirty) {
         raf = requestAnimationFrame(frame);
         return;
       }
       const dt = Math.min(0.05, elapsed / 1000);
       last = now;
       clock += dt;
+      frameNo++;
+
+      const wanted = (yRaw - S.y) * (1 - Math.exp(-dt * 6));
+      const cap = MAX_SPEED * dt;
+      S.y += clamp(wanted, -cap, cap);
+      if (Math.abs(yRaw - S.y) < 0.0005) S.y = yRaw;
+
+      const { i, f } = locate(beats, S.y);
+      const beat = beats[i];
       const g = S.g;
-
-      // Intro starts once the stage is mostly on screen and the guide has loaded
-      if (S.phase === "curtain" && gate && guideState === "ready") {
-        S.introT = 0;
-        emitPhase("intro", CAPTIONS[0][1]);
+      if (i !== S.beat) {
+        S.beat = i;
+        cbRef.current.onBeat(i);
+        ensureNear(Math.max(0, beat.meta.room));
       }
-      if (S.phase === "intro") {
-        S.introT += dt;
-        applyIntro(S.introT);
-        busy = true;
-        if (S.introT >= T.tourStart) beginTour(false);
-      }
+      let busy = !settled;
 
-      if (S.phase === "hall") {
-        if (S.active !== activeRef.current) retarget();
-
-        // Door, curtain and rope settle after a skipped intro
-        S.curtainK = damp(S.curtainK, 1, 5, dt);
-        S.doorK = damp(S.doorK, 1, 4, dt);
-        S.bellPress = damp(S.bellPress, 0, 8, dt);
-
-        // Camera glide with a touch of pointer parallax
-        const camMoving = S.cam.distanceToSquared(S.camT) > 0.0004;
-        S.cam.set(damp(S.cam.x, S.camT.x, 3, dt), damp(S.cam.y, S.camT.y, 3, dt), damp(S.cam.z, S.camT.z, 3, dt));
-        S.look.set(damp(S.look.x, S.lookT.x, 3.4, dt), damp(S.look.y, S.lookT.y, 3.4, dt), damp(S.look.z, S.lookT.z, 3.4, dt));
-        busy = busy || camMoving;
-
-        // Guide follows the route, then turns and points at the exhibit
-        if (S.route.length) {
-          const [tx, tz] = S.route[0];
-          const dx = tx - g.x;
-          const dz = tz - g.z;
-          const dist = Math.hypot(dx, dz);
-          const step = g.speed * dt;
-          if (dist <= step) {
-            g.x = tx;
-            g.z = tz;
-            S.route.shift();
-          } else {
-            g.x += (dx / dist) * step;
-            g.z += (dz / dist) * step;
-            g.yaw = dampAngle(g.yaw, Math.atan2(g.mirror * dx, dz), 10, dt);
-          }
-          g.walkW = damp(g.walkW, 1, 12, dt);
-          g.armW = damp(g.armW, 0, 10, dt);
-          busy = true;
-          if (!S.route.length) {
-            const s = spotFor(MUSEUM_EXHIBITS[S.active]);
-            // keep the world-space facing when the mirror flips
-            const fx = Math.sin(g.yaw) * g.mirror;
-            const fz = Math.cos(g.yaw);
-            g.mirror = s.mirror;
-            g.yaw = Math.atan2(fx * g.mirror, fz);
-            g.arrived = true;
-          }
+      // ----- derive the whole scene from (beat, progress) -----
+      let omegaGoal = g.omega;
+      let armGoal = 0;
+      let walkGoal = 0;
+      let showBubble = 0;
+      if (beat.meta.kind === "intro") {
+        applyIntro(f * T.doorEnd);
+        omegaGoal = g.omega;
+        showBubble = seg(f, 0.28, 0.45);
+      } else {
+        S.curtainK = 1;
+        S.doorK = 1;
+        S.bellPress = 0;
+        S.holdingRope = false;
+        g.armT = damp(g.armT, 0.32 + 0.01 * Math.sin(clock * 2.0), 8, dt);
+        if (beat.meta.kind === "stop") {
+          const s = beat.stop!;
+          const pin = Math.sin(Math.PI * f) * 0.08;
+          S.cam.copy(s.pose.cam).lerp(tmpA.copy(s.pose.look).setY(s.pose.cam.y), pin);
+          S.look.copy(s.pose.look);
+          g.x = s.x;
+          g.z = s.z;
+          g.mirror = s.mirror;
+          omegaGoal = s.omega;
+          armGoal = s.point ? 1 : 0;
+          showBubble = 1;
         } else {
-          g.walkW = damp(g.walkW, 0, 9, dt);
-          g.yaw = dampAngle(g.yaw, g.targetYaw, 7, dt);
-          g.armW = damp(g.armW, g.arrived ? 1 : 0, 6, dt);
-          g.armT = damp(g.armT, 0.25 + 0.012 * Math.sin(clock * 2.4), 8, dt);
-          if (g.walkW > 0.01 || Math.abs(g.armW - 1) > 0.01) busy = true;
+          const ug = ease(clamp01(f / 0.94));
+          const uc = ease(clamp01((f - 0.05) / 0.95));
+          beat.guide!.getPointAt(ug, tmpA);
+          g.x = tmpA.x;
+          g.z = tmpA.z;
+          beat.guide!.getTangentAt(ug, tmpB);
+          omegaGoal = Math.atan2(tmpB.x, tmpB.z);
+          g.mirror = beat.to!.mirror;
+          beat.cam!.getPointAt(uc, S.cam);
+          beat.look!.getPointAt(uc, S.look);
+          walkGoal = f > 0.015 && f < 0.985 ? 1 : 0;
+          showBubble = beat.meta.say ? 1 : 0;
         }
+        g.omega = dampAngle(g.omega, omegaGoal, 9, dt);
+        g.walkW = damp(g.walkW, walkGoal, 10, dt);
+        g.armW = damp(g.armW, armGoal, 6, dt);
       }
+      if (hasInspect) showBubble = 0;
+      if (Math.abs(g.walkW - walkGoal) > 0.01 || Math.abs(g.armW - armGoal) > 0.01) busy = true;
 
-      // Pointer parallax (desktop only)
+      // Compute straight-on zoomed inspection pose beside curatorial dossier panel
+      const inspectTarget = getInspectMesh(activeInspect);
+      if (inspectTarget) {
+        inspectTarget.mesh.getWorldPosition(inspectGoalLook);
+        inspectTarget.mesh.getWorldQuaternion(inspectQuat);
+        inspectNormal.set(0, 0, 1).applyQuaternion(inspectQuat).normalize();
+        const halfTan = Math.tan((camera.fov * Math.PI) / 360);
+        const dist = layout.portrait
+          ? Math.max(inspectTarget.h * 1.5, (inspectTarget.h * 1.55) / (2 * halfTan))
+          : Math.max(inspectTarget.h * 1.15, (inspectTarget.h * 0.92) / (2 * halfTan));
+        inspectGoalCam.copy(inspectGoalLook).addScaledVector(inspectNormal, dist);
+        inspectRight.crossVectors(inspectUp, inspectNormal).normalize();
+        if (layout.portrait) {
+          inspectGoalLook.y -= dist * 0.21;
+        } else {
+          inspectGoalLook.addScaledVector(inspectRight, dist * halfTan * camera.aspect * 0.34);
+          inspectGoalCam.addScaledVector(inspectRight, dist * halfTan * camera.aspect * 0.14);
+        }
+        if (inspectW < 0.02) {
+          inspectCam.copy(S.cam);
+          inspectLook.copy(S.look);
+        }
+        inspectCam.lerp(inspectGoalCam, 1 - Math.exp(-8 * dt));
+        inspectLook.lerp(inspectGoalLook, 1 - Math.exp(-8 * dt));
+      }
+      const nextInspectW = damp(inspectW, inspectTarget ? 1 : 0, 7.5, dt);
+      if (Math.abs(nextInspectW - inspectW) > 0.001 || (inspectTarget && inspectCam.distanceTo(inspectGoalCam) > 0.004)) busy = true;
+      inspectW = nextInspectW;
+
       if (canHover) {
-        S.px = damp(S.px, S.pxT, 4, dt);
-        S.py = damp(S.py, S.pyT, 4, dt);
+        S.px = damp(S.px, S.pxT, 5, dt);
+        S.py = damp(S.py, S.pyT, 5, dt);
       }
-
-      // Apply scene state
-      applyViewOffset(S.phase === "hall" ? 1 : 0);
-      camera.position.copy(S.cam);
-      camera.lookAt(S.look);
-      if (canHover && S.phase === "hall") {
-        camera.translateX(S.px * 0.14);
-        camera.translateY(S.py * 0.07);
+      camera.position.copy(S.cam).lerp(inspectCam, inspectW);
+      tmpA.copy(S.look).lerp(inspectLook, inspectW);
+      camera.lookAt(tmpA);
+      if (canHover) {
+        const povScale = 1 - 0.55 * inspectW;
+        camera.rotateY(-S.px * 0.08 * povScale);
+        camera.rotateX(S.py * 0.05 * povScale);
+        camera.translateX(S.px * 0.24 * povScale);
+        camera.translateY(S.py * 0.12 * povScale);
       }
       camera.updateMatrixWorld();
 
@@ -681,74 +698,109 @@ export default function MuseumCanvas({
       doorWall.left.rotation.y = theta;
       doorWall.right.rotation.y = -theta;
       doorWall.fanMat.opacity = 0.55 + 0.45 * S.doorK;
-
       bell.button.position.y = 0.6 - 0.05 * S.bellPress;
       if (S.ringT < 1) {
         S.ringT = Math.min(1, S.ringT + dt / 0.9);
         bell.ring.scale.setScalar(1 + S.ringT * 1.8);
         bell.ringMat.opacity = 0.9 * (1 - S.ringT);
       }
+      rope.visible = tassel.visible = S.doorK < 0.02;
 
-      // Guide transform + animation weights
+      // guide: position, facing (kept in world terms, whichever hand is raised), animation weights
       guideRoot.position.set(g.x, 0, g.z);
       guideMirror.scale.x = g.mirror;
-      guideYaw.rotation.y = g.yaw;
+      guideYaw.rotation.y = Math.atan2(g.mirror * Math.sin(g.omega), Math.cos(g.omega));
       if (mixer && idleA && walkA && walkArmA && poseA) {
         idleA.setEffectiveWeight(1 - g.walkW);
         walkA.setEffectiveWeight(g.walkW);
-        walkA.timeScale = 0.9 + Math.min(1.3, g.speed / 3);
-        walkArmA.timeScale = walkA.timeScale;
+        walkA.timeScale = 1.25;
+        walkArmA.timeScale = 1.25;
         walkArmA.setEffectiveWeight(g.walkW * (1 - g.armW));
         poseA.setEffectiveWeight(g.armW);
         poseA.time = g.armT;
         mixer.update(dt);
       }
-
-      rope.visible = tassel.visible = S.doorK < 0.02;
-
-      // Rope follows the guide's hand while it is being pulled
       if (S.holdingRope && hand) {
         guideRoot.updateMatrixWorld(true);
         hand.getWorldPosition(ropeEnd);
         setRope();
       }
 
-      // Frame glow + poster fade-in + spot light
-      const spotEx = S.active >= 0 ? MUSEUM_EXHIBITS[S.active] : null;
-      for (const f of frames) {
-        const target = f.ex.index === S.active ? 0.85 : f.ex.index === hoverIndex ? 0.5 : 0.12;
-        const glow = damp(f.glow, target, 6, dt);
-        if (Math.abs(glow - f.glow) > 0.001) busy = true;
-        f.glow = glow;
-        f.glowMat.opacity = glow;
-        if (f.loaded && f.fade < 1) {
-          f.fade = Math.min(1, f.fade + dt / 0.6);
-          f.posterMat.color.setScalar(f.fade);
-          busy = true;
+      // only rooms near the camera or the guide are drawn
+      for (const r of rooms) {
+        const c = centers[r.index];
+        r.group.visible = r.index === beat.meta.room || Math.hypot(c.x - S.cam.x, c.z - S.cam.z) < 14 || Math.hypot(c.x - g.x, c.z - g.z) < 14;
+      }
+
+      // poster glow, fade-ins
+      for (const r of rooms) {
+        if (!r.group.visible) continue;
+        if (r.poster) {
+          const goal = beat.meta.id === "poster" && beat.meta.room === r.index ? 0.85 : hoverKey === `poster:${r.poster.index}` ? 0.5 : 0.12;
+          const glow = damp(r.poster.glowMat.opacity, goal, 6, dt);
+          if (Math.abs(glow - r.poster.glowMat.opacity) > 0.001) busy = true;
+          r.poster.glowMat.opacity = glow;
+        }
+        for (const fd of r.fade) {
+          if (fd.ready && fd.k < 1) {
+            fd.k = Math.min(1, fd.k + dt / 0.6);
+            fd.mat.color.setScalar(fd.k);
+            busy = true;
+          }
         }
       }
-      if (spotEx) {
-        const tx = spotEx.kind === "archive" ? 0 : spotEx.side * (POSTER_X - 0.4);
-        const tz = spotEx.kind === "archive" ? spotEx.z - 1 : spotEx.z + 1.2;
-        spot.position.set(damp(spot.position.x, tx, 3, dt), 3.9, damp(spot.position.z, tz, 3, dt));
+
+      // the room light follows the guide from room to room
+      let near = 0;
+      let nd = Infinity;
+      for (const r of rooms) {
+        const d = Math.hypot(centers[r.index].x - g.x, centers[r.index].z - g.z);
+        if (d < nd) {
+          nd = d;
+          near = r.index;
+        }
       }
-      spot.intensity = 30 * S.doorK;
-      foyerLight.intensity = 55 * (1 - 0.7 * S.doorK);
+      lightGoal.set(centers[near].x, 4.3, centers[near].z);
+      roomLight.position.set(damp(roomLight.position.x, lightGoal.x, 3, dt), 4.3, damp(roomLight.position.z, lightGoal.z, 3, dt));
+      roomLight.intensity = 76 * S.doorK;
+      foyerLight.intensity = 62 * (1 - 0.65 * S.doorK);
       terminal.led.visible = Math.floor(clock * 1.6) % 2 === 0;
 
-      // Hover raycast (only when the pointer moved)
       if (hoverDirty) {
         hoverDirty = false;
-        if (S.phase === "hall") {
-          const idx = pick(hoverX, hoverY);
-          hoverIndex = idx;
-          el.style.cursor = idx >= 0 ? "pointer" : "";
-        }
+        const hit = pick(hoverX, hoverY);
+        hoverKey = pickKey(hit);
+        el.style.cursor = hit ? "pointer" : "";
       }
 
       renderer.render(scene, camera);
 
-      // Adaptive resolution: drop towards 1x if the device struggles
+      // the speech bubble, pinned above the guide's head (positioned directly, no React re-render)
+      const bubble = bubbleRef.current;
+      if (bubble) {
+        if (frameNo % 20 === 0 && bubble.offsetWidth) {
+          bubbleW = bubble.offsetWidth;
+          bubbleH = bubble.offsetHeight;
+        }
+        if (showBubble > 0.01) {
+          head.set(g.x, GUIDE_HEIGHT + 0.3, g.z).project(camera);
+          const px = (head.x * 0.5 + 0.5) * layout.w;
+          const py = (-head.y * 0.5 + 0.5) * layout.h;
+          const m = 10;
+          const cx = clamp(px, bubbleW / 2 + m, layout.w - bubbleW / 2 - m);
+          const cy = clamp(py - 12, bubbleH + m + 46, layout.h - 24);
+          bubble.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+          bubble.style.setProperty("--tail", `${clamp(px - cx, -bubbleW / 2 + 28, bubbleW / 2 - 28).toFixed(1)}px`);
+          bubble.style.opacity = showBubble.toFixed(3);
+          bubbleA = showBubble;
+        } else if (bubbleA > 0) {
+          bubble.style.opacity = "0";
+          bubbleA = 0;
+        }
+      }
+      const prog = progressRef.current;
+      if (prog) prog.style.transform = `scaleY(${(S.y / TOTAL_LEN).toFixed(4)})`;
+
       if (busy) {
         ema = ema * 0.92 + elapsed * 0.08;
         slowFor = ema > 26 ? slowFor + dt : 0;
@@ -767,11 +819,10 @@ export default function MuseumCanvas({
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
-        gate = entry.intersectionRatio >= 0.45;
         last = 0;
         if (visible) queueFrame();
       },
-      { threshold: [0, 0.2, 0.45, 0.7] }
+      { threshold: [0, 0.2] }
     );
     io.observe(host);
     const ro = new ResizeObserver(() => {
@@ -779,6 +830,8 @@ export default function MuseumCanvas({
       queueFrame();
     });
     ro.observe(host);
+    const onScroll = () => queueFrame();
+    addEventListener("scroll", onScroll, { passive: true });
     const onVis = () => {
       last = 0;
       queueFrame();
@@ -786,21 +839,19 @@ export default function MuseumCanvas({
     document.addEventListener("visibilitychange", onVis);
 
     resize();
-    if (introSeen) openWorld();
-    emitPhase("loading");
 
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVis);
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("webglcontextlost", onLost);
-      controlsRef.current = null;
       mixer?.stopAllAction();
       if (mixer) mixer.uncacheRoot(mixer.getRoot());
       disposeTree(scene);
