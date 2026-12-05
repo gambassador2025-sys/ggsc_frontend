@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import Lenis from 'lenis'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Navbar from './components/navbar'
+
+gsap.registerPlugin(ScrollTrigger)
 import Footer from './components/footer'
 import Scrollbar from './components/scrollbar'
 import BackToTop from './components/back-to-top'
@@ -34,7 +39,7 @@ function SinglePageContent() {
   }, [pathname])
 
   return (
-    <main className="w-full max-w-full overflow-x-hidden">
+    <main className="w-full min-h-[100svh] max-w-full overflow-x-clip">
       <Home />
       <About />
       <Events />
@@ -47,9 +52,45 @@ function SinglePageContent() {
 }
 
 export default function App() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.3,
+    })
+
+    const onScroll = () => ScrollTrigger.update()
+    lenis.on('scroll', onScroll)
+
+    const tick = (time: number) => {
+      lenis.raf(time * 1000)
+    }
+    gsap.ticker.add(tick)
+    gsap.ticker.lagSmoothing(0)
+
+    const observer = new MutationObserver(() => {
+      if (document.body.classList.contains('modal-open')) {
+        lenis.stop()
+      } else {
+        lenis.start()
+      }
+    })
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+
+    return () => {
+      observer.disconnect()
+      gsap.ticker.remove(tick)
+      lenis.off('scroll', onScroll)
+      lenis.destroy()
+    }
+  }, [])
+
   return (
     <BrowserRouter>
-      <div className="w-full bg-beige text-royal-dark selection:bg-royal selection:text-beige min-h-screen">
+      <div className="w-full min-h-[100svh] overflow-x-clip bg-beige text-royal-dark selection:bg-royal selection:text-beige">
         <Cursor />
         <Scrollbar />
         <BackToTop />

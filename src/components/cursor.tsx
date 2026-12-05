@@ -35,15 +35,13 @@ export default function Cursor() {
 
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null
-      if (
-        target &&
-        (target.closest('a, button, [role="button"], input, select, textarea, [data-cursor="pointer"]') ||
-          window.getComputedStyle(target).cursor === 'pointer')
-      ) {
-        setIsPointer(true)
-      } else {
-        setIsPointer(false)
-      }
+      setIsPointer(
+        Boolean(
+          target?.closest(
+            'a, button, [role="button"], input, select, textarea, [data-cursor="pointer"], .cursor-pointer'
+          )
+        )
+      )
     }
 
     const handleMouseLeave = () => {
