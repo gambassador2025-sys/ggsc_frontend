@@ -23,6 +23,12 @@ import gameDeepsea from "../../assets/gallery/19-gamenight-deepsea.webp";
 import gameCosmic from "../../assets/gallery/20-gamenight-cosmic.webp";
 import cosHallDiscussion from "../../assets/gallery/21-cos-hall-discussion.webp";
 import cosClueSolving from "../../assets/gallery/22-cos-clue-solving.webp";
+import cydroSpeakerInitiatives from "../../assets/gallery/23-cydropreneur-speaker-initiatives.webp";
+import cydroFiresideMic from "../../assets/gallery/24-cydropreneur-fireside-mic.webp";
+import cydroEventDesk from "../../assets/gallery/25-cydropreneur-event-desk.webp";
+import cydroStartupTalk from "../../assets/gallery/26-cydropreneur-startup-talk.webp";
+import cydroHandsOnMentor from "../../assets/gallery/27-cydropreneur-hands-on-mentor.webp";
+import cydroAudienceMic from "../../assets/gallery/28-cydropreneur-audience-mic.webp";
 
 export interface MuseumMoment {
   id: string;
@@ -87,20 +93,26 @@ const MOMENTS: Record<string, MuseumMoment[]> = {
   cydropreneur: [
     { id: "cydro-stage", title: "Keynote Stage", src: cydroStage },
     { id: "cydro-podium", title: "Podium Welcome", src: cydroPodium },
-    { id: "cydro-compose", title: "Jetpack Compose Track", src: cydroCompose },
-    { id: "cydro-whiteboard", title: "Whiteboard Architecture", src: cydroWhiteboard },
     { id: "cydro-felicitation", title: "Guest Felicitation", src: cydroFelicitation },
     { id: "cydro-crowd", title: "Packed Coding Hall", src: cydroCrowd },
-    { id: "cydro-qa-mentor", title: "1-on-1 Mentor Q&A", src: cydroQaMentor },
+    { id: "cydro-hands-on", title: "Hands-On Code Review", src: cydroHandsOnMentor },
     { id: "cydro-mic", title: "Participant on Mic", src: cydroMic },
-    { id: "cydro-smile", title: "Community Smiles", src: cydroSmile },
+    { id: "cydro-whiteboard", title: "Whiteboard Architecture", src: cydroWhiteboard },
+    { id: "cydro-qa-mentor", title: "1-on-1 Mentor Q&A", src: cydroQaMentor },
+    { id: "cydro-compose", title: "Business Model Canvas", src: cydroCompose },
+    { id: "cydro-smile", title: "Team & Participants", src: cydroSmile },
+    { id: "cydro-speaker-initiatives", title: "Guest Speaker Session", src: cydroSpeakerInitiatives },
+    { id: "cydro-fireside", title: "Stage Fireside Q&A", src: cydroFiresideMic },
+    { id: "cydro-desk", title: "Cydropreneur Desk", src: cydroEventDesk },
+    { id: "cydro-startup", title: "Startup Journey Talk", src: cydroStartupTalk },
+    { id: "cydro-audience-mic", title: "Open Mic Dialogue", src: cydroAudienceMic },
   ],
   "chamber-of-secrets": [
     { id: "cos-speaker", title: "Cipher Briefing", src: cosSpeaker },
+    { id: "cos-collab", title: "Winner Felicitation", src: cosCollab },
+    { id: "cos-candid", title: "CoS Team & Squads", src: cosCandid },
     { id: "cos-hall-discussion", title: "Mentor & Squads", src: cosHallDiscussion },
     { id: "cos-clue-solving", title: "Decoding Clues Together", src: cosClueSolving },
-    { id: "cos-collab", title: "Squad Collaboration", src: cosCollab },
-    { id: "cos-candid", title: "Team Spirits", src: cosCandid },
     { id: "cos-desk", title: "Registration Desk", src: cosDesk },
   ],
   "game-night": [

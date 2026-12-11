@@ -14,6 +14,7 @@ export default function Navbar() {
   ];
 
   const rightLinks = [
+    { name: "GSA Program", path: "/ambassador" },
     { name: "Gallery", path: "/gallery" },
     { name: "Reviews", path: "/reviews" },
     { name: "Contact", path: "/contact" },
@@ -214,7 +215,7 @@ export default function Navbar() {
                       opacity: isNavOpen ? 1 : 0,
                       transitionDelay: isNavOpen
                         ? `${280 + globalIdx * 90}ms`
-                        : `${(6 - globalIdx) * 45}ms`,
+                        : `${(7 - globalIdx) * 45}ms`,
                     }}
                   >
                     <a

@@ -14,6 +14,7 @@ import Home from './sections/home'
 import About from './sections/about'
 import Events from './sections/events'
 import Team from './sections/team'
+import Ambassador from './sections/ambassador'
 import Gallery from './sections/gallery'
 import Reviews from './sections/reviews'
 import Contact from './sections/contact'
@@ -44,6 +45,7 @@ function SinglePageContent() {
       <About />
       <Events />
       <Team />
+      <Ambassador />
       <Gallery />
       <Reviews />
       <Contact />
@@ -101,6 +103,7 @@ export default function App() {
           <Route path="/about" element={<SinglePageContent />} />
           <Route path="/events" element={<SinglePageContent />} />
           <Route path="/team" element={<SinglePageContent />} />
+          <Route path="/ambassador" element={<SinglePageContent />} />
           <Route path="/gallery" element={<SinglePageContent />} />
           <Route path="/reviews" element={<SinglePageContent />} />
           <Route path="/contact" element={<SinglePageContent />} />

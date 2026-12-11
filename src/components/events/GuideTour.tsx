@@ -254,10 +254,16 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
         {/* Guide speech bubble: crisp, readable on every stop & walk transition */}
         <div
           ref={bubbleRef}
-          className="pointer-events-none absolute left-0 top-0 z-30 w-[min(320px,calc(100vw-24px))] opacity-0 transition-opacity duration-200 will-change-transform md:w-[370px]"
+          data-dock="head"
+          className="group pointer-events-none absolute left-0 top-0 z-30 w-[min(320px,calc(100vw-24px))] opacity-0 transition-opacity duration-200 will-change-transform md:w-[370px]"
           style={{ ["--tail" as string]: "0px" }}
         >
           <div className="relative rounded-2xl border border-[#c9a24a]/70 bg-[#FAF8F5] px-4 py-3 text-[#0a1623] shadow-[0_14px_34px_rgba(0,0,0,0.34)]">
+            <span
+              className="hidden group-data-[dock=bottom]:block absolute -top-[7px] h-3.5 w-3.5 rotate-45 border-l border-t border-[#c9a24a]/70 bg-[#FAF8F5]"
+              style={{ left: "calc(50% + var(--tail) - 7px)" }}
+              aria-hidden="true"
+            />
             <div className="absolute inset-x-0 top-0 h-[3px] rounded-t-2xl" style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }} />
             <div className="flex items-center justify-between gap-2">
               <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#8a6a1f]">{GUIDE}</p>
@@ -287,7 +293,7 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
               {say}
             </p>
             <span
-              className="absolute -bottom-[7px] h-3.5 w-3.5 rotate-45 border-b border-r border-[#c9a24a]/70 bg-[#FAF8F5]"
+              className="group-data-[dock=bottom]:hidden absolute -bottom-[7px] h-3.5 w-3.5 rotate-45 border-b border-r border-[#c9a24a]/70 bg-[#FAF8F5]"
               style={{ left: "calc(50% + var(--tail) - 7px)" }}
               aria-hidden="true"
             />

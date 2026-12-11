@@ -815,7 +815,7 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
 
       renderer.render(scene, camera);
 
-      // the speech bubble, pinned above the guide's head (positioned directly, no React re-render)
+      // the speech bubble: above head in the foyer, docked along the lower floor band inside rooms so wall photos stay clear
       const bubble = bubbleRef.current;
       if (bubble) {
         if (frameNo % 20 === 0 && bubble.offsetWidth) {
@@ -823,12 +823,14 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
           bubbleH = bubble.offsetHeight;
         }
         if (showBubble > 0.01) {
+          const inRoom = clock >= T.doorEnd && beat.meta.room >= 0;
+          bubble.dataset.dock = inRoom ? "bottom" : "head";
           head.set(g.x, GUIDE_HEIGHT + 0.3, g.z).project(camera);
           const px = (head.x * 0.5 + 0.5) * layout.w;
           const py = (-head.y * 0.5 + 0.5) * layout.h;
           const m = 10;
           const cx = clamp(px, bubbleW / 2 + m, layout.w - bubbleW / 2 - m);
-          const cy = clamp(py - 12, bubbleH + m + 46, layout.h - 24);
+          const cy = inRoom ? layout.h - 14 : clamp(py - 12, bubbleH + m + 46, layout.h - 24);
           bubble.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0) translate(-50%, -100%)`;
           bubble.style.setProperty("--tail", `${clamp(px - cx, -bubbleW / 2 + 28, bubbleW / 2 - 28).toFixed(1)}px`);
           bubble.style.opacity = showBubble.toFixed(3);

@@ -2,15 +2,36 @@ import { useMemo, useState } from "react";
 import ZoomThrough, { type ZoomPhoto } from "../components/gallery/ZoomThrough";
 import { ALL_MOMENTS, COMMUNITY_MOMENT } from "../components/events/museumExhibits";
 
+const GALLERY_FLOAT_IDS = [
+  "cydro-smile",
+  "cos-candid",
+  "cydro-felicitation",
+  "cos-collab",
+  "cydro-qa-mentor",
+  "cos-hall-discussion",
+  "cydro-crowd",
+  "cos-clue-solving",
+  "cydro-hands-on",
+  "cydro-mic",
+  "cos-desk",
+  "cydro-audience-mic",
+];
+
 export default function Gallery() {
   const [reduce] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-  // First photo fills the screen at the end (the group on stage); 12 diverse event-wise photos float around it
+  // First photo fills the screen at the end (group on stage); 12 group & candid community photos float around it
   const items = useMemo<ZoomPhoto[]>(() => {
-    const rest = ALL_MOMENTS.filter((m) => m.id !== COMMUNITY_MOMENT.id);
+    const byId = new Map(ALL_MOMENTS.map((m) => [m.id, m]));
     const count = window.innerWidth < 640 ? 8 : 12;
-    return [COMMUNITY_MOMENT, ...rest.slice(0, count)].map((m) => ({ src: m.src, alt: m.title }));
+    const picked = GALLERY_FLOAT_IDS.map((id) => byId.get(id)).filter((m): m is NonNullable<typeof m> => Boolean(m));
+    return [COMMUNITY_MOMENT, ...picked.slice(0, count)].map((m) => ({ src: m.src, alt: m.title }));
   }, []);
+
+  const reducedMoments = useMemo(
+    () => ALL_MOMENTS.filter((m) => !m.id.startsWith("mysti-") && !m.id.startsWith("game-")),
+    [],
+  );
 
   if (reduce) {
     return (
@@ -22,7 +43,7 @@ export default function Gallery() {
           <h2 className="text-4xl uppercase tracking-wider sm:text-6xl">Moments worth keeping</h2>
         </div>
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {ALL_MOMENTS.map((m) => (
+          {reducedMoments.map((m) => (
             <img
               key={m.id}
               src={m.src}

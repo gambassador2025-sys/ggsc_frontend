@@ -198,7 +198,17 @@ export default function About() {
       </div>
 
       {/* Section Divider between About and Events */}
-      <div className="w-full relative z-20 select-none pointer-events-none -mt-6 sm:-mt-10 md:-mt-16 overflow-hidden">
+      <div className="w-full relative z-20 select-none pointer-events-none -mt-6 sm:-mt-10 md:-mt-16 -mb-px overflow-hidden">
+        <svg
+          viewBox="0 0 2172 724"
+          className="w-full h-full absolute inset-0 -z-10"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M 0,460 Q 1086,750 2172,446 L 2172,724 L 0,724 Z"
+            fill="#0a1222"
+          />
+        </svg>
         <img
           src={aboutEventDivider}
           alt="About to Events Section Divider"
