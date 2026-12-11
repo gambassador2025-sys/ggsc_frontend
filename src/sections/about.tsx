@@ -212,7 +212,7 @@ export default function About() {
         <img
           src={aboutEventDivider}
           alt="About to Events Section Divider"
-          className="w-full h-auto object-cover object-bottom"
+          className="w-[190%] max-w-none -ml-[45%] sm:ml-0 sm:w-full h-auto object-cover object-bottom"
         />
       </div>
     </section>

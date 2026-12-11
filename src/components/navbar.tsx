@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { sectionOf, smoothScroll } from "./smoothScroll";
 
 export default function Navbar() {
   const [isNavOpen, setIsNavOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   // Explicit route paths for each section (root '/' for Home)
   const leftLinks = [
@@ -26,7 +28,12 @@ export default function Navbar() {
   ) => {
     e.preventDefault();
     setIsNavOpen(false);
-    navigate(path);
+    if (path !== pathname) {
+      navigate(path);
+      return;
+    }
+    const element = sectionOf(path);
+    if (element) smoothScroll(element);
   };
 
   // Close on Escape key press or when team modal opens
@@ -161,6 +168,7 @@ export default function Navbar() {
         - 2 columns of large typography with smooth #103AA0 hover & left-to-right underline animation (SS3)
       */}
       <div
+        data-lenis-prevent
         className={`fixed inset-0 z-40 bg-cream text-black overflow-y-auto flex flex-col justify-between p-8 sm:p-12 md:p-16 radial-popup ${
           isNavOpen ? "radial-open pointer-events-auto" : "pointer-events-none"
         }`}

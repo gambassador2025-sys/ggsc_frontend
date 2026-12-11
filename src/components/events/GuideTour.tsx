@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import MuseumErrorBoundary from "./MuseumErrorBoundary";
+import { smoothScroll } from "../smoothScroll";
 import { COMMUNITY_MOMENT, MUSEUM_EXHIBITS } from "./museumExhibits";
 import type { PickEvent } from "./MuseumCanvas";
 import { BEAT_META, EVENTS, GUIDE, LAST_ROOM, LEN, ROOM_COUNT, TOTAL_LEN } from "./tourData";
@@ -35,6 +36,7 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
   const bubbleRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
+  const seamRef = useRef<HTMLDivElement>(null);
   const inspectScrollRef = useRef<number | null>(null);
 
   const [near, setNear] = useState(false);
@@ -57,12 +59,13 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
     const wrap = wrapRef.current;
     if (!wrap) return;
     const top = wrap.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + y * (stageRef.current?.clientHeight ?? window.innerHeight), behavior: smooth ? "smooth" : "auto" });
+    smoothScroll(top + y * (stageRef.current?.clientHeight ?? window.innerHeight), !smooth);
   }, []);
 
   const skipAllEvents = useCallback(() => {
     setInspected(null);
-    document.getElementById("team")?.scrollIntoView({ behavior: "smooth" });
+    const team = document.getElementById("team");
+    if (team) smoothScroll(team);
   }, []);
 
   // Coming from the archive grid: start in that room
@@ -110,6 +113,7 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
         intro.style.transform = `translate3d(0, ${((1 - a) * -24).toFixed(1)}px, 0)`;
         intro.style.visibility = a < 0.01 ? "hidden" : "visible";
       }
+      if (seamRef.current) seamRef.current.style.opacity = (1 - seg(y, 0.02, 0.4)).toFixed(3);
       const e = y > TOTAL_LEN - LEN.closing * 0.55;
       if (e !== end) {
         end = e;
@@ -174,6 +178,7 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
     <div ref={wrapRef} className="relative" style={{ height: `${(TOTAL_LEN + 1) * 100}svh` }}>
       <div ref={stageRef} className="sticky top-0 h-svh w-full overflow-hidden bg-[#0a1222]">
         {near && (
+          <div className={`absolute inset-0 transition-opacity duration-1000 ease-out ${ready ? "opacity-100" : "opacity-0"}`}>
           <MuseumErrorBoundary onError={onError}>
             <Suspense fallback={null}>
               <MuseumCanvas
@@ -189,7 +194,11 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
               />
             </Suspense>
           </MuseumErrorBoundary>
+          </div>
         )}
+
+        {/* Soft entry from the About divider: the section's navy melts into the foyer, then clears as you scroll */}
+        <div ref={seamRef} className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[40svh] bg-gradient-to-b from-[#0a1222] from-25% via-[#0a1222]/70 via-55% to-transparent" />
 
         {/* Opening: centered heading over the foyer */}
         <div ref={introRef} className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6 text-center">
@@ -255,10 +264,10 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
         <div
           ref={bubbleRef}
           data-dock="head"
-          className="group pointer-events-none absolute left-0 top-0 z-30 w-[min(320px,calc(100vw-24px))] opacity-0 transition-opacity duration-200 will-change-transform md:w-[370px]"
+          className="group pointer-events-none absolute left-0 top-0 z-30 w-[min(340px,calc(100vw-20px))] opacity-0 transition-opacity duration-200 will-change-transform md:w-[370px] lg:w-[420px]"
           style={{ ["--tail" as string]: "0px" }}
         >
-          <div className="relative rounded-2xl border border-[#c9a24a]/70 bg-[#FAF8F5] px-4 py-3 text-[#0a1623] shadow-[0_14px_34px_rgba(0,0,0,0.34)]">
+          <div className="relative rounded-2xl border border-[#c9a24a]/70 bg-[#FAF8F5] px-3.5 py-2.5 text-[#0a1623] shadow-[0_14px_34px_rgba(0,0,0,0.34)] sm:px-4 sm:py-3">
             <span
               className="hidden group-data-[dock=bottom]:block absolute -top-[7px] h-3.5 w-3.5 rotate-45 border-l border-t border-[#c9a24a]/70 bg-[#FAF8F5]"
               style={{ left: "calc(50% + var(--tail) - 7px)" }}
@@ -289,7 +298,7 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
                 )
               )}
             </div>
-            <p aria-live="polite" className="mt-1 text-[13.5px] leading-[1.48] text-[#0a1623] md:text-[15px]">
+            <p aria-live="polite" className="mt-1 text-[12.5px] leading-[1.42] text-[#0a1623] sm:text-[13.5px] sm:leading-[1.48] md:text-[15px]">
               {say}
             </p>
             <span

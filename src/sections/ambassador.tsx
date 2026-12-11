@@ -365,11 +365,11 @@ export default function Ambassador() {
           aria-modal="true"
           aria-label={`${drop.title} poster preview`}
           onClick={() => setZoomOpen(false)}
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-[#0A1623]/85 p-4 backdrop-blur-md"
+          className="animate-in fade-in fixed inset-0 z-[120] flex items-center justify-center bg-[#0A1623]/85 p-4 backdrop-blur-md"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90vh] w-full max-w-lg overflow-hidden rounded-2xl bg-[#FAF9F6] p-3 shadow-2xl"
+            className="animate-in zoom-in-95 relative max-h-[90vh] w-full max-w-lg overflow-hidden rounded-2xl bg-[#FAF9F6] p-3 shadow-2xl"
           >
             <div className="font-card-ui mb-2.5 flex items-center justify-between px-1">
               <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0A1623]/75">

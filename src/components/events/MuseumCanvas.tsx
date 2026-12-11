@@ -541,6 +541,7 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
     let bubbleW = 280;
     let bubbleH = 90;
     let bubbleA = 0;
+    let liftPx = 0;
     let inspectW = 0;
     const inspectCam = new THREE.Vector3();
     const inspectLook = new THREE.Vector3();
@@ -813,6 +814,13 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
         el.style.cursor = hit ? "pointer" : "";
       }
 
+      // on phones, while the bubble is docked at the bottom, nudge the framing up so it rests on the floor, not over the wall photos
+      const inRoom = beat.meta.room >= 0 && beat.meta.id !== "enter";
+      const docked = showBubble > 0.01 && inRoom;
+      liftPx = damp(liftPx, docked && layout.portrait ? Math.min(0.6 * (bubbleH + 21), layout.h * 0.2) : 0, 6, dt);
+      if (liftPx > 0.5) camera.setViewOffset(layout.w, layout.h, 0, liftPx, layout.w, layout.h);
+      else if (camera.view?.enabled) camera.clearViewOffset();
+
       renderer.render(scene, camera);
 
       // the speech bubble: above head in the foyer, docked along the lower floor band inside rooms so wall photos stay clear
@@ -823,7 +831,6 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
           bubbleH = bubble.offsetHeight;
         }
         if (showBubble > 0.01) {
-          const inRoom = clock >= T.doorEnd && beat.meta.room >= 0;
           bubble.dataset.dock = inRoom ? "bottom" : "head";
           head.set(g.x, GUIDE_HEIGHT + 0.3, g.z).project(camera);
           const px = (head.x * 0.5 + 0.5) * layout.w;

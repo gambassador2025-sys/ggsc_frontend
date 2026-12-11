@@ -36,14 +36,14 @@ export default function ExhibitLightbox({ items, index, heading, onIndex, onClos
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-[#0A1223]/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-8"
+      className="animate-in fade-in fixed inset-0 z-[100] bg-[#0A1223]/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-8"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label={item.title}
     >
       <div
-        className="relative max-w-4xl w-full max-h-full flex flex-col rounded-2xl overflow-hidden bg-[#0f1b33] border border-[#c9a24a]/45 shadow-[0_30px_90px_rgba(0,0,0,0.65)] text-[#FCFBF9]"
+        className="animate-in zoom-in-95 relative max-w-4xl w-full max-h-full flex flex-col rounded-2xl overflow-hidden bg-[#0f1b33] border border-[#c9a24a]/45 shadow-[0_30px_90px_rgba(0,0,0,0.65)] text-[#FCFBF9]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10">

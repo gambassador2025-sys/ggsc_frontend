@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import 'lenis/dist/lenis.css'
 import Navbar from './components/navbar'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -10,6 +11,7 @@ import Footer from './components/footer'
 import Scrollbar from './components/scrollbar'
 import BackToTop from './components/back-to-top'
 import Cursor from './components/cursor'
+import { setLenis, sectionOf, smoothScroll } from './components/smoothScroll'
 import Home from './sections/home'
 import About from './sections/about'
 import Events from './sections/events'
@@ -26,14 +28,15 @@ function SinglePageContent() {
   // Smoothly scrolls to the targeted section whenever route explicitly changes (e.g. /, /events, /contact)
   useEffect(() => {
     if (prevPathRef.current === pathname) return
+    const first = prevPathRef.current === null
     prevPathRef.current = pathname
 
-    // Root '/' corresponds to 'home', other routes correspond to '/[id]'
-    const sectionId = pathname === '/' ? 'home' : pathname.replace('/', '')
-    const element = document.getElementById(sectionId)
+    // First load on '/' keeps the browser's restored scroll position
+    if (first && pathname === '/') return
+    const element = sectionOf(pathname)
     if (element) {
       const timer = setTimeout(() => {
-        element.scrollIntoView({ behavior: 'smooth' })
+        smoothScroll(element, first)
       }, 50)
       return () => clearTimeout(timer)
     }
@@ -64,6 +67,7 @@ export default function App() {
       touchMultiplier: 1.3,
     })
 
+    setLenis(lenis)
     const onScroll = () => ScrollTrigger.update()
     lenis.on('scroll', onScroll)
 
@@ -84,6 +88,7 @@ export default function App() {
 
     return () => {
       observer.disconnect()
+      setLenis(null)
       gsap.ticker.remove(tick)
       lenis.off('scroll', onScroll)
       lenis.destroy()

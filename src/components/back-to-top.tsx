@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
+import { smoothScroll } from './smoothScroll'
 
 export default function BackToTop() {
   const [isVisible, setIsVisible] = useState(false)
@@ -12,7 +13,10 @@ export default function BackToTop() {
     const handleScroll = () => {
       cancelAnimationFrame(animationFrameId)
       animationFrameId = requestAnimationFrame(() => {
-        setIsVisible(window.scrollY > 300)
+        // the museum tour has its own controls, so keep the button off the 3D view
+        const r = document.getElementById('events')?.getBoundingClientRect()
+        const inTour = !!r && r.height > window.innerHeight * 3 && r.top < window.innerHeight * 0.5 && r.bottom > window.innerHeight * 0.5
+        setIsVisible(window.scrollY > 300 && !inTour)
       })
     }
 
@@ -26,10 +30,8 @@ export default function BackToTop() {
   }, [])
 
   const scrollToTop = () => {
-    if (pathname !== '/') {
-      navigate('/')
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (pathname !== '/') navigate('/')
+    else smoothScroll(0)
   }
 
   return (
