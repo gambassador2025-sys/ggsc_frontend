@@ -1,53 +1,64 @@
-export default function Contact() {
-  const socialPlatforms = ["LinkedIn", "GitHub", "Instagram", "Discord"];
+import { useEffect, useState } from 'react'
+
+const email = 'ggscuemk@gmail.com'
+const socials = [
+  ['Instagram', 'https://www.instagram.com/ggsc_uemk'],
+  ['LinkedIn', 'https://www.linkedin.com/in/ggsc-uemk'],
+  ['Facebook', 'https://www.facebook.com/share/1Cd7Y97m99/'],
+]
+
+function EmailAddress() {
+  const [feedback, setFeedback] = useState('')
+
+  useEffect(() => {
+    if (!feedback) return
+    const timer = setTimeout(() => setFeedback(''), 3000)
+    return () => clearTimeout(timer)
+  }, [feedback])
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email)
+      setFeedback('Copied')
+    } catch {
+      setFeedback('Select the address to copy it manually.')
+    }
+  }
 
   return (
-    <section
-      id="contact"
-      className="w-full min-h-screen bg-beige text-royal-dark flex flex-col justify-between items-center px-6 py-12"
-    >
-      <div className="text-center pt-2">
-        <h2 className="text-5xl sm:text-6xl md:text-7xl font-extrabold tracking-wider uppercase text-royal-dark">
-          Contact Us
-        </h2>
-        <div className="w-24 h-1.5 bg-royal mx-auto mt-3 rounded-full" />
-      </div>
+    <div className="flex flex-wrap items-center gap-x-3">
+      <a className="text-lg underline underline-offset-4" href={`mailto:${email}`}>{email}</a>
+      <button type="button" className="min-h-11 min-w-11 text-sm" onClick={copyEmail} aria-label="Copy email address">
+        {feedback === 'Copied' ? feedback : 'Copy'}
+      </button>
+      <span role="status" className={feedback === 'Copied' ? 'sr-only' : 'text-sm'}>{feedback}</span>
+    </div>
+  )
+}
 
-      <div className="max-w-3xl w-full p-8 rounded-2xl bg-white/90 border border-beige-dark/50 shadow-md text-center my-auto">
-        <h3 className="text-2xl font-bold mb-3 text-royal-navy">
-          Connect with GGSC UEMK
-        </h3>
-        <p className="text-sm text-royal-dark/75 mb-6 max-w-lg mx-auto">
-          Have queries, partnership proposals, or want to collaborate with our
-          student community? Reach out to us.
-        </p>
-
-        <div className="space-y-3 text-sm text-royal-dark/90 mb-8">
-          <p>
-            <span className="font-semibold text-royal-navy">Campus:</span>{" "}
-            University of Engineering & Management (UEM), Kolkata
-          </p>
-          <p>
-            <span className="font-semibold text-royal-navy">Email:</span>{" "}
-            ggscuemk@gmail.com
-          </p>
+export default function Contact() {
+  return (
+    <section id="contact" aria-labelledby="contact-title" className="bg-beige px-6 py-24 text-royal">
+      <div className="mx-auto max-w-5xl rounded-2xl bg-cream p-8">
+        <h2 id="contact-title" className="text-6xl">Get in touch</h2>
+        <p className="font-card-ui mt-4">Have a question or an idea for a workshop? We’d love to hear from you.</p>
+        <div className="font-card-ui mt-8">
+          <h3>Write to us</h3>
+          <EmailAddress />
+          <h3 className="mt-6">Find us</h3>
+          <p>University of Engineering &amp; Management, Kolkata</p>
+          <div className="mt-6 flex flex-wrap gap-x-5 text-sm">
+            {socials.map(([name, href]) => (
+              <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="py-3 hover:underline">
+                {name}
+              </a>
+            ))}
+          </div>
+          <a className="mt-5 inline-flex rounded-full bg-royal px-6 py-3 text-cream" href="https://chat.whatsapp.com/ImdIqwRXTdcHxy0LirVSQQ" target="_blank" rel="noopener noreferrer">
+            Join community ↗
+          </a>
         </div>
-
-        <div className="flex flex-wrap justify-center gap-3">
-          {socialPlatforms.map((platform) => (
-            <span
-              key={platform}
-              className="px-4 py-2 rounded-lg bg-royal text-xs font-semibold uppercase tracking-wider text-beige border border-royal/20 cursor-pointer hover:bg-royal-navy transition shadow-sm"
-            >
-              {platform}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <div className="text-xs text-royal-dark/60 uppercase tracking-wider">
-        We are always excited to collaborate
       </div>
     </section>
-  );
+  )
 }
