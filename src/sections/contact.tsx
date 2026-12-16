@@ -7,6 +7,7 @@ const socials = [
   ['Instagram', 'https://www.instagram.com/ggsc_uemk'],
   ['LinkedIn', 'https://www.linkedin.com/in/ggsc-uemk'],
   ['Facebook', 'https://www.facebook.com/share/1Cd7Y97m99/'],
+  ['GitHub', 'https://github.com/gambassador2025-sys'],
 ]
 
 function EmailAddress() {
