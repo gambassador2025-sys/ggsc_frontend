@@ -59,7 +59,7 @@ function BrandingMarquee() {
         type="button"
         aria-label={paused ? 'Play marquee' : 'Pause marquee'}
         onClick={() => setPaused(!paused)}
-        className="font-card-ui absolute right-5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-cream text-sm shadow-sm motion-reduce:hidden"
+        className="font-card-ui absolute right-5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-royal text-sm text-cream shadow-sm motion-reduce:hidden"
       >
         {paused ? '▶' : 'Ⅱ'}
       </button>
@@ -72,7 +72,7 @@ export default function Contact() {
     <section id="contact" aria-labelledby="contact-title" className="bg-beige pt-20 pb-10 text-royal">
       <BrandingMarquee />
       <div className="px-4 sm:px-10">
-        <div className="contact-postcard relative mx-auto grid max-w-[1080px] gap-8 rounded-2xl bg-cream px-6 pb-6 pt-12 sm:p-10 md:grid-cols-[1.15fr_1fr] lg:gap-14 lg:px-14 lg:py-10">
+        <div className="contact-postcard relative mx-auto grid max-w-[1080px] gap-8 rounded-2xl bg-cream px-6 pb-6 pt-12 sm:p-10 md:grid-cols-[1.15fr_1fr] lg:gap-14 lg:px-14 lg:py-8">
           <div>
             <h2 id="contact-title" className="text-[clamp(2rem,11vw,4.5rem)] leading-none tracking-tight md:text-[min(5.2vw,4.5rem)]">
               Get in touch
@@ -85,8 +85,11 @@ export default function Contact() {
             </div>
           </div>
           <div className="flex flex-col justify-between gap-6 border-royal/20 md:border-l md:pl-8 lg:pl-14">
-            <div aria-hidden="true" className="contact-stamp absolute right-5 -top-5 rotate-6 bg-royal p-2 md:static md:ml-auto">
-              <img src={logo} alt="" className="size-10 md:size-20 bg-cream object-contain p-2" />
+            <div aria-hidden="true" className="absolute right-5 -top-5 md:relative md:inset-auto md:ml-auto">
+              <div className="contact-stamp rotate-6 bg-royal p-2 motion-safe:transition-transform motion-safe:hover:rotate-3">
+                <img src={logo} alt="" className="size-10 md:size-20 bg-cream object-contain p-2" />
+              </div>
+              <span className="contact-postmark hidden md:grid">UEM<br />Kolkata</span>
             </div>
             <div>
               <h3 className="text-2xl">Write to us</h3>
