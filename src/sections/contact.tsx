@@ -111,6 +111,9 @@ export default function Contact() {
                     {name}
                   </a>
                 ))}
+                <span role="link" aria-disabled="true" className="cursor-not-allowed py-3 text-gray-500">
+                  Discord
+                </span>
               </div>
             </div>
           </div>
