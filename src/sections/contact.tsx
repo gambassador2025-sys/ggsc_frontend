@@ -42,7 +42,7 @@ function BrandingMarquee() {
   const [paused, setPaused] = useState(false)
 
   return (
-    <div className="relative mb-12 overflow-hidden md:mb-5">
+    <div className="relative isolate mb-12 overflow-hidden bg-beige md:mb-5">
       <div
         aria-hidden="true"
         className="animate-marquee-continuous text-[clamp(3.5rem,8vw,9rem)] leading-tight"
@@ -59,7 +59,7 @@ function BrandingMarquee() {
         type="button"
         aria-label={paused ? 'Play marquee' : 'Pause marquee'}
         onClick={() => setPaused(!paused)}
-        className="font-card-ui absolute right-5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-royal text-sm text-cream shadow-sm motion-reduce:hidden"
+        className="font-card-ui absolute right-5 top-1/2 size-11 -translate-y-1/2 rounded-full bg-white text-sm text-black mix-blend-difference motion-reduce:hidden"
       >
         {paused ? '▶' : 'Ⅱ'}
       </button>
