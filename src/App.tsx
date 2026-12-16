@@ -23,19 +23,21 @@ import Contact from './sections/contact'
 
 function SinglePageContent() {
   const { pathname } = useLocation()
-  const prevPathRef = useRef<string | null>(null)
+  const hasNavigated = useRef(false)
 
   // Smoothly scrolls to the targeted section whenever route explicitly changes (e.g. /, /events, /contact)
   useEffect(() => {
-    if (prevPathRef.current === pathname) return
-    const first = prevPathRef.current === null
-    prevPathRef.current = pathname
+    const first = !hasNavigated.current
 
     // First load on '/' keeps the browser's restored scroll position
-    if (first && pathname === '/') return
+    if (first && pathname === '/') {
+      hasNavigated.current = true
+      return
+    }
     const element = sectionOf(pathname)
     if (element) {
       const timer = setTimeout(() => {
+        hasNavigated.current = true
         smoothScroll(element, first)
       }, 50)
       return () => clearTimeout(timer)
