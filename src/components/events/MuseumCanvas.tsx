@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { COMMUNITY_MOMENT } from "./museumExhibits";
 import { COLORS, buildBell, buildCurtain, buildDoorWall, buildFoyerFloor, buildTerminal, glowTexture } from "./museumProps";
 import { buildRoom, dominantHue, makeShared, type RoomBuild } from "./roomsBuild";
@@ -50,8 +51,8 @@ const T = {
 };
 const GUIDE_HEIGHT = 1.55;
 const FOYER_GUIDE_Z = 0.8;
-const ROPE_ANCHOR = new THREE.Vector3(-0.1, 5.1, 0.7);
-const ROPE_REST = new THREE.Vector3(-0.1, 0.95, 1.12);
+const ROPE_ANCHOR = new THREE.Vector3(2.35, 5.25, 0.85);
+const ROPE_REST = new THREE.Vector3(2.35, 0.95, 1.12);
 const BELL_POS = new THREE.Vector3(-2.65, 0, 1.25);
 /** How fast the scroll position is allowed to be followed, in screen heights per second: it can never jump */
 const MAX_SPEED = 5;
@@ -112,25 +113,35 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
     }
     let pixelRatio = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 1.5);
     renderer.setPixelRatio(pixelRatio);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:pan-y;outline:none";
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(COLORS.void);
     scene.fog = new THREE.Fog(COLORS.void, 16, 46);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    pmrem.dispose();
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.44;
     const camera = new THREE.PerspectiveCamera(42, 1, 0.2, 60);
 
-    // ---------- Lights (bright sunlit museum plaster + warm tungsten accents) ----------
-    scene.add(new THREE.HemisphereLight(0xfff9ee, 0x4b3a29, 1.85));
-    const key = new THREE.DirectionalLight(0xffe8c8, 1.15);
+    // ---------- Lights (physics-oriented museum gallery lighting + IBL reflections) ----------
+    scene.add(new THREE.HemisphereLight(0xcdd9ea, 0x453222, 0.9));
+    const key = new THREE.DirectionalLight(0xffe7c6, 0.95);
     key.position.set(3, 8, 6);
     scene.add(key);
-    const foyerLight = new THREE.PointLight(0xffe3bc, 62, 18, 2);
+    const foyerLight = new THREE.PointLight(0xffdfb0, 48, 18, 2);
     foyerLight.position.set(0, 4.4, 4.5);
     scene.add(foyerLight);
-    const roomLight = new THREE.PointLight(0xfff1d6, 76, 19, 2);
+    const roomLight = new THREE.PointLight(0xffe8c4, 62, 19, 2);
     roomLight.position.set(0, 4.4, -4.7);
     scene.add(roomLight);
+    const exhibitLight = new THREE.PointLight(0xffe2ad, 26, 9, 2);
+    exhibitLight.position.set(0, 3.8, -4.7);
+    scene.add(exhibitLight);
 
     // ---------- World ----------
     const world = new THREE.Group();
@@ -170,8 +181,13 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
     terminal.screen.userData = { terminal: true };
     rooms[LAST_ROOM].group.add(terminal.group);
 
-    // Rope with tassel
-    const ropeMat = new THREE.MeshLambertMaterial({ color: COLORS.gold, emissive: "#2b1f06" });
+    // Side curtain pull rope with tassel & brass stage pulley wheel
+    const ropeMat = new THREE.MeshStandardMaterial({ color: COLORS.gold, roughness: 0.72, metalness: 0.14 });
+    const pulleyMat = new THREE.MeshStandardMaterial({ color: COLORS.brass, roughness: 0.44, metalness: 0.72 });
+    const pulley = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.028, 10, 20), pulleyMat);
+    pulley.rotation.y = Math.PI / 2;
+    pulley.position.copy(ROPE_ANCHOR);
+    world.add(pulley);
     const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), ropeMat);
     const tassel = new THREE.Group();
     const tBall = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), ropeMat);
@@ -198,6 +214,26 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
     const guideYaw = new THREE.Group();
     guideMirror.add(guideYaw);
     guideRoot.add(guideMirror);
+    // Soft contact shadow disc grounding the floating guide
+    const shadowTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      const g2 = c.getContext("2d")!;
+      const gr = g2.createRadialGradient(64, 64, 6, 64, 64, 62);
+      gr.addColorStop(0, "rgba(4,8,16,0.52)");
+      gr.addColorStop(0.55, "rgba(4,8,16,0.22)");
+      gr.addColorStop(1, "rgba(4,8,16,0)");
+      g2.fillStyle = gr;
+      g2.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    const guideShadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.95),
+      new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
+    );
+    guideShadow.rotation.x = -Math.PI / 2;
+    guideShadow.position.y = 0.015;
+    guideRoot.add(guideShadow);
     guideRoot.visible = false;
     world.add(guideRoot);
 
@@ -256,15 +292,15 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       const g = S.g;
       g.mirror = 1;
       if (t < T.walkEnd) {
-        g.x = lerp(5.2, 0.67, seg(t, 0.2, T.walkEnd));
+        g.x = lerp(5.2, 2.75, seg(t, 0.2, T.walkEnd));
         g.walkW = t > 0.2 ? 1 : 0;
         g.omega = -Math.PI / 2;
       } else if (t < T.releaseEnd - 0.2) {
-        g.x = 0.67;
+        g.x = 2.75;
         g.walkW = 0;
-        g.omega = lerp(-Math.PI / 2, 0.25, seg(t, T.walkEnd, T.turnEnd));
+        g.omega = lerp(-Math.PI / 2, -0.45, seg(t, T.walkEnd, T.turnEnd));
       } else if (t < T.toBellEnd) {
-        g.x = lerp(0.67, -2.0, seg(t, T.releaseEnd - 0.2, T.toBellEnd));
+        g.x = lerp(2.75, -2.0, seg(t, T.releaseEnd - 0.2, T.toBellEnd));
         g.walkW = 1;
         g.omega = -Math.PI / 2;
       } else {
@@ -276,7 +312,7 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
 
       if (t < T.releaseEnd) {
         g.armW = seg(t, T.walkEnd, T.walkEnd + 0.4) * (1 - seg(t, T.pullEnd, T.releaseEnd));
-        g.armT = t < T.raiseEnd ? lerp(0, 0.3, seg(t, T.turnEnd - 0.2, T.raiseEnd)) : lerp(0.3, 0.13, seg(t, T.raiseEnd, T.pullEnd));
+        g.armT = t < T.raiseEnd ? lerp(0, 0.32, seg(t, T.turnEnd - 0.2, T.raiseEnd)) : lerp(0.32, 0.12, seg(t, T.raiseEnd, T.pullEnd));
         S.holdingRope = t > T.turnEnd && t < T.pullEnd;
       } else {
         S.holdingRope = false;
@@ -291,18 +327,21 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       g.greetW = t > T.pressEnd + 0.05 ? 1 : 0;
       g.hopY = S.bellPress * 0.14;
 
-      S.curtainK = seg(t, T.raiseEnd + 0.3, T.pullEnd + 0.5);
+      S.curtainK = seg(t, T.raiseEnd + 0.15, T.pullEnd + 0.45);
       S.doorK = seg(t, T.doorStart, T.doorEnd);
 
-      S.cam.set(Math.sin(t * 0.3) * 0.06, 1.9, 7.4 - seg(t, 0, T.doorEnd) * 0.9);
-      S.look.set(0, 2.4, 0);
+      const ropePan = seg(t, T.walkEnd - 0.4, T.turnEnd) * (1 - seg(t, T.releaseEnd, T.toBellEnd));
+      const bellPan = seg(t, T.toBellEnd - 0.6, T.hoverEnd) * (1 - seg(t, T.doorStart, T.doorEnd));
+      const focusX = ropePan * 0.85 - bellPan * 0.65;
+      S.cam.set(focusX * 0.45 + Math.sin(t * 0.3) * 0.05, 1.9, 7.4 - seg(t, 0, T.doorEnd) * 0.9);
+      S.look.set(focusX, 2.4, 0);
     };
 
     // ---------- Assets ----------
     let disposed = false;
     const loader = new GLTFLoader();
 
-    loader.loadAsync("/models/ggsc-guide.glb").then(
+    loader.loadAsync("/models/ggsc-guide-v2.glb").then(
       (gltf) => {
         if (disposed) {
           disposeTree(gltf.scene);
@@ -671,11 +710,11 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
           g.thumbsW = damp(g.thumbsW, 0, 8, dt);
           showBubble = beat.meta.say ? 1 : 0;
         }
-        g.omega = dampAngle(g.omega, omegaGoal, 9, dt);
-        g.walkW = damp(g.walkW, walkGoal, 10, dt);
-        g.armW = damp(g.armW, armGoal, 6, dt);
+        g.omega = dampAngle(g.omega, omegaGoal, 7.5, dt);
+        g.walkW = damp(g.walkW, walkGoal, 7.5, dt);
+        g.armW = damp(g.armW, armGoal, 5.5, dt);
       }
-      g.danceW = damp(g.danceW, beat.meta.id === "closing" ? 0.35 : 0, 4, dt);
+      g.danceW = damp(g.danceW, beat.meta.id === "closing" ? 0.35 : 0, 3.5, dt);
       g.nodW = damp(g.nodW, yesA?.isRunning() ? 0.8 : 0, 5, dt);
       if (hasInspect) showBubble = 0;
       if (Math.abs(g.walkW - walkGoal) > 0.01 || Math.abs(g.armW - armGoal) > 0.01) busy = true;
@@ -739,19 +778,20 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
         bell.ring.scale.setScalar(1 + S.ringT * 1.8);
         bell.ringMat.opacity = 0.9 * (1 - S.ringT);
       }
-      rope.visible = tassel.visible = S.doorK < 0.02;
+      rope.visible = tassel.visible = pulley.visible = S.doorK < 0.15;
 
-      // guide: position, cheerful hop/curious tilt, facing, animation weights
+      // guide: position, gentle hover float, facing, smooth animation weights
       guideRoot.position.set(g.x, g.hopY, g.z);
       guideMirror.scale.x = g.mirror;
+      guideYaw.position.y = Math.sin(clock * 2.1) * 0.024;
       guideYaw.rotation.y = Math.atan2(g.mirror * Math.sin(g.omega), Math.cos(g.omega));
-      guideYaw.rotation.z = Math.sin(clock * 1.9) * 0.042 * (1 - g.walkW);
+      guideYaw.rotation.z = Math.sin(clock * 1.7) * 0.026 * (1 - g.walkW);
       if (mixer && idleA && walkA && walkArmA && poseA) {
         const bodyCalm = Math.max(0, 1 - g.walkW - g.greetW - g.thumbsW - g.danceW);
         idleA.setEffectiveWeight(bodyCalm);
         walkA.setEffectiveWeight(g.walkW);
-        walkA.timeScale = 1.25;
-        walkArmA.timeScale = 1.25;
+        walkA.timeScale = 1.1;
+        walkArmA.timeScale = 1.1;
         walkArmA.setEffectiveWeight(g.walkW * (1 - g.armW));
         poseA.setEffectiveWeight(g.armW * (1 - g.greetW) * (1 - g.thumbsW));
         poseA.time = g.armT;
@@ -765,6 +805,10 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
         guideRoot.updateMatrixWorld(true);
         hand.getWorldPosition(ropeEnd);
         setRope();
+      } else if (ropeEnd.distanceTo(ROPE_REST) > 0.004) {
+        ropeEnd.lerp(ROPE_REST, 1 - Math.exp(-8 * dt));
+        setRope();
+        busy = true;
       }
 
       // keep current room + adjacent rooms consistently mounted without distance-threshold blinking
@@ -803,8 +847,16 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       }
       lightGoal.set(centers[near].x, 4.3, centers[near].z);
       roomLight.position.set(damp(roomLight.position.x, lightGoal.x, 3, dt), 4.3, damp(roomLight.position.z, lightGoal.z, 3, dt));
-      roomLight.intensity = 76 * S.doorK;
-      foyerLight.intensity = 62 * (1 - 0.65 * S.doorK);
+      roomLight.intensity = 62 * S.doorK;
+      foyerLight.intensity = 48 * (1 - 0.65 * S.doorK);
+      const nearRoom = rooms[near];
+      if (nearRoom?.poster) {
+        const [exX, exZ] = toWorld(PLACEMENTS[near], nearRoom.spec.posterSide * (ROOM.half - 1.6), -ROOM.L / 2);
+        exhibitLight.position.set(damp(exhibitLight.position.x, exX, 4, dt), 3.6, damp(exhibitLight.position.z, exZ, 4, dt));
+        exhibitLight.intensity = 26 * S.doorK;
+      } else {
+        exhibitLight.intensity = 0;
+      }
       terminal.led.visible = Math.floor(clock * 1.6) % 2 === 0;
 
       if (hoverDirty) {
@@ -904,6 +956,8 @@ export default function MuseumCanvas({ wrapRef, bubbleRef, progressRef, inspecte
       mixer?.stopAllAction();
       if (mixer) mixer.uncacheRoot(mixer.getRoot());
       disposeTree(scene);
+      envRT.dispose();
+      shadowTex.dispose();
       glowMap.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

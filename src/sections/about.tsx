@@ -198,7 +198,7 @@ export default function About() {
       </div>
 
       {/* Section Divider between About and Events */}
-      <div className="w-full relative z-20 select-none pointer-events-none -mt-6 sm:-mt-10 md:-mt-16 overflow-hidden">
+      <div className="w-full relative z-20 select-none pointer-events-none -mt-6 sm:-mt-10 md:-mt-16 -mb-10 sm:-mb-16 md:-mb-24 translate-y-2 sm:translate-y-3 md:translate-y-4 overflow-hidden">
         <img
           src={aboutEventDivider}
           alt="About to Events Section Divider"

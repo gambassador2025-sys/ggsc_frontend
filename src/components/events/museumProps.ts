@@ -17,6 +17,13 @@ export const FOYER_Z = 9;
 export const lambert = (color: string, extra: THREE.MeshLambertMaterialParameters = {}) =>
   new THREE.MeshLambertMaterial({ color, ...extra });
 
+// Physically-based matte material so surfaces catch RoomEnvironment & gallery lights cleanly
+export const matte = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.88, metalness: 0.04, ...extra });
+
+export const brushedMetal = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.44, metalness: 0.72, ...extra });
+
 export const box = (
   w: number,
   h: number,
@@ -65,9 +72,9 @@ const wallpaperTex = () =>
     256,
     256,
     (ctx, w, h) => {
-      ctx.fillStyle = COLORS.navy;
+      ctx.fillStyle = "#1b2330";
       ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "rgba(201,162,74,0.16)";
+      ctx.strokeStyle = "rgba(201,162,74,0.12)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(w / 2, 0);
@@ -76,13 +83,13 @@ const wallpaperTex = () =>
       ctx.lineTo(0, h / 2);
       ctx.closePath();
       ctx.stroke();
-      ctx.fillStyle = "rgba(201,162,74,0.20)";
+      ctx.fillStyle = "rgba(201,162,74,0.14)";
       for (const [x, y] of [[w / 2, h / 2], [0, 0], [w, 0], [0, h], [w, h]]) {
         ctx.beginPath();
-        ctx.arc(x, y, 7, 0, Math.PI * 2);
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.fillStyle = "rgba(255,255,255,0.025)";
+      ctx.fillStyle = "rgba(255,255,255,0.02)";
       ctx.fillRect(0, 0, w, h / 2);
     },
     true
@@ -163,7 +170,7 @@ export const glowTexture = () =>
 export function buildDoorWall() {
   const group = new THREE.Group();
   const paper = wallpaperTex();
-  const wallMat = lambert("#ffffff", { map: paper });
+  const wallMat = matte("#ffffff", { map: paper, roughness: 0.92, metalness: 0.02 });
 
   const shape = new THREE.Shape();
   shape.moveTo(-5.2, 0);
@@ -178,55 +185,92 @@ export function buildDoorWall() {
   hole.absarc(0, 3.3, 1.5, 0, Math.PI, false);
   hole.lineTo(-1.5, 0);
   shape.holes.push(hole);
-  const wallGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false, curveSegments: 18 });
+  const wallGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.4, bevelEnabled: false, curveSegments: 22 });
   tileUV(wallGeo, 1.4);
   const wall = new THREE.Mesh(wallGeo, wallMat);
   wall.position.z = -0.4;
   group.add(wall);
 
-  const gold = lambert(COLORS.gold, { emissive: "#2b1f06" });
-  const wood = lambert(COLORS.mahogany);
+  const gold = brushedMetal(COLORS.gold, { roughness: 0.46, metalness: 0.72 });
+  const darkTrim = matte("#141b25", { roughness: 0.88, metalness: 0.05 });
+  const walnut = matte("#2b1912", { map: woodTex(), roughness: 0.78, metalness: 0.03 });
+  const panelInset = matte("#1f110c", { roughness: 0.84, metalness: 0.03 });
 
-  // Arch trim + pilasters + wainscot
-  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.07, 8, 28, Math.PI), gold);
-  arch.position.set(0, 3.3, 0.02);
-  group.add(arch);
-  box(0.14, 3.3, 0.14, gold, -1.56, 1.65, 0.02, group);
-  box(0.14, 3.3, 0.14, gold, 1.56, 1.65, 0.02, group);
-  box(3.4, 1.05, 0.1, lambert("#2a1a12"), -3.45, 0.525, 0.04, group);
-  box(3.4, 1.05, 0.1, lambert("#2a1a12"), 3.45, 0.525, 0.04, group);
-  box(3.5, 0.06, 0.14, gold, -3.45, 1.07, 0.05, group);
-  box(3.5, 0.06, 0.14, gold, 3.45, 1.07, 0.05, group);
+  // Architectural doorway casing, pilaster plinths/capitals, dark architrave + inner brass reveal
+  const archOuter = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.09, 10, 32, Math.PI), darkTrim);
+  archOuter.position.set(0, 3.3, 0.015);
+  group.add(archOuter);
+  const archBrass = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.026, 8, 32, Math.PI), gold);
+  archBrass.position.set(0, 3.3, 0.035);
+  group.add(archBrass);
+  box(0.22, 0.34, 0.14, darkTrim, 0, 4.92, 0.03, group); // keystone
 
-  // Warm fanlight glass inside the arch
+  for (const s of [-1, 1]) {
+    box(0.22, 3.3, 0.24, darkTrim, s * 1.6, 1.65, -0.04, group); // deep jamb
+    box(0.28, 0.24, 0.28, darkTrim, s * 1.6, 0.12, -0.03, group); // plinth base
+    box(0.28, 0.12, 0.28, darkTrim, s * 1.6, 3.28, -0.03, group); // capital
+    box(0.035, 3.28, 0.05, gold, s * 1.5, 1.64, 0.04, group); // inner brass reveal
+  }
+  // Stone/brass threshold sill
+  box(3.16, 0.018, 0.44, darkTrim, 0, 0.009, -0.18, group);
+  box(3.04, 0.02, 0.06, gold, 0, 0.012, 0.02, group);
+
+  // Lower wainscoting + baseboard + chair rail flanking the archway
+  for (const s of [-1, 1]) {
+    box(3.4, 1.05, 0.1, darkTrim, s * 3.45, 0.525, 0.03, group);
+    box(3.4, 0.12, 0.14, darkTrim, s * 3.45, 0.06, 0.04, group);
+    box(3.5, 0.05, 0.14, darkTrim, s * 3.45, 1.06, 0.045, group);
+    box(3.5, 0.018, 0.15, gold, s * 3.45, 1.09, 0.05, group);
+  }
+  // Stage proscenium flanking pilasters at outer edges (clear of guide entry at x=5.2, z=0.8)
+  for (const s of [-1, 1]) {
+    box(0.42, 5.8, 0.55, darkTrim, s * 5.25, 2.9, 0.12, group);
+    box(0.06, 5.6, 0.58, gold, s * 5.04, 2.85, 0.13, group);
+  }
+
+  // Warm fanlight transom glass inside the arch with dark radial muntins
   const fanShape = new THREE.Shape();
   fanShape.absarc(0, 0, 1.46, 0, Math.PI, false);
   fanShape.closePath();
-  const fanMat = new THREE.MeshBasicMaterial({ color: "#ffd48a", transparent: true, opacity: 0.55 });
-  const fan = new THREE.Mesh(new THREE.ShapeGeometry(fanShape, 18), fanMat);
+  const fanMat = new THREE.MeshBasicMaterial({ color: "#ffd898", transparent: true, opacity: 0.55 });
+  const fan = new THREE.Mesh(new THREE.ShapeGeometry(fanShape, 20), fanMat);
   fan.position.set(0, 3.3, -0.12);
   group.add(fan);
+  const fanRim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.022, 6, 18, Math.PI), darkTrim);
+  fanRim.position.set(0, 3.3, -0.1);
+  group.add(fanRim);
   for (let i = -3; i <= 3; i++) {
     const a = (i / 3) * (Math.PI / 2) + Math.PI / 2;
-    const bar = box(0.03, 1.46, 0.03, gold, 0, 0, 0);
+    const bar = box(0.032, 1.46, 0.032, darkTrim, 0, 0, 0);
     bar.geometry.translate(0, 0.73, 0);
     bar.position.set(0, 3.3, -0.1);
     bar.rotation.z = a - Math.PI / 2;
     group.add(bar);
   }
 
+  // Realistic double walnut museum doors with stepped panels on both faces & vertical brass pull handles
   const leaf = (dir: 1 | -1) => {
     const pivot = new THREE.Group();
     pivot.position.set(dir * 1.5, 0.01, -0.06);
-    const body = box(1.46, 3.28, 0.1, wood, -dir * 0.75, 1.64, 0, pivot);
-    for (const [py, ph] of [[1.04, 1.06], [2.48, 1.16]] as const) {
-      box(1.0, ph, 0.04, lambert("#4a2a1d"), -dir * 0.75, py, 0.055, pivot);
+    const body = box(1.48, 3.28, 0.1, walnut, -dir * 0.75, 1.64, 0, pivot);
+    for (const faceZ of [0.052, -0.052]) {
+      const s = Math.sign(faceZ);
+      for (const [py, ph] of [[1.02, 0.96], [2.44, 1.12]] as const) {
+        box(1.04, ph, 0.022, darkTrim, -dir * 0.75, py, faceZ, pivot);
+        box(0.92, ph - 0.12, 0.028, panelInset, -dir * 0.75, py, faceZ + s * 0.008, pivot);
+        box(0.84, ph - 0.22, 0.032, walnut, -dir * 0.75, py, faceZ + s * 0.014, pivot);
+      }
+      // Vertical brass pull handle + escutcheon backplate
+      box(0.075, 0.44, 0.016, gold, -dir * 1.32, 1.48, faceZ + s * 0.006, pivot);
+      box(0.024, 0.024, 0.065, gold, -dir * 1.32, 1.62, faceZ + s * 0.038, pivot);
+      box(0.024, 0.024, 0.065, gold, -dir * 1.32, 1.34, faceZ + s * 0.038, pivot);
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 12), gold);
+      grip.position.set(-dir * 1.32, 1.48, faceZ + s * 0.07);
+      pivot.add(grip);
     }
-    // Kickplate sits cleanly below the lower recessed panel with zero shared X/Y faces
-    box(1.42, 0.24, 0.13, gold, -dir * 0.75, 0.14, 0, pivot);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), gold);
-    knob.position.set(-dir * 1.3, 1.5, 0.12);
-    pivot.add(knob);
+    // Brushed brass kickplate + center astragal meeting strip
+    box(1.44, 0.22, 0.12, gold, -dir * 0.75, 0.12, 0, pivot);
+    if (dir === -1) box(0.04, 3.26, 0.13, darkTrim, 1.48, 1.64, 0, pivot);
     body.castShadow = false;
     return pivot;
   };
@@ -237,15 +281,30 @@ export function buildDoorWall() {
   return { group, left, right, fanMat };
 }
 
-// ---------- Velvet curtain: two pleated panels that gather up and to the sides ----------
-const CW = 4.7;
-const CH = 5.4;
-const CSEG_X = 56;
-const CSEG_Y = 12;
+// ---------- Velvet stage curtain: sideways accordion pleat-folding + cloth physics ----------
+const CW = 4.95;
+const CH = 5.45;
+const CSEG_X = 72;
+const CSEG_Y = 22;
+const N_FOLDS = 9;
 
 export function buildCurtain() {
   const group = new THREE.Group();
-  const panels: Array<{ geo: THREE.PlaneGeometry; d0: Float32Array; y0: Float32Array; side: number }> = [];
+  const panels: Array<{ geo: THREE.PlaneGeometry; d0: Float32Array; y0: Float32Array; side: number; ringMesh: THREE.InstancedMesh }> = [];
+  const ringCount = N_FOLDS + 1;
+  const ringGeo = new THREE.TorusGeometry(0.048, 0.012, 8, 16);
+  const gold = brushedMetal(COLORS.gold, { roughness: 0.44, metalness: 0.72 });
+
+  // Matte brushed-brass stage traverse rod spanning the proscenium
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, CW * 2 + 0.5, 16), gold);
+  rod.rotation.z = Math.PI / 2;
+  rod.position.set(0, CH + 0.03, 0.02);
+  group.add(rod);
+  for (const s of [-1, 1]) {
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), gold);
+    finial.position.set(s * (CW + 0.28), CH + 0.03, 0.02);
+    group.add(finial);
+  }
 
   for (const side of [-1, 1]) {
     const geo = new THREE.PlaneGeometry(CW, CH, CSEG_X, CSEG_Y);
@@ -253,53 +312,83 @@ export function buildCurtain() {
     const d0 = new Float32Array(count);
     const y0 = new Float32Array(count);
     const colors = new Float32Array(count * 3);
-    const base = new THREE.Color(COLORS.burgundy);
+    const base = new THREE.Color("#6e1426");
     for (let i = 0; i < count; i++) {
       const px = geo.attributes.position.getX(i);
       const py = geo.attributes.position.getY(i);
       // d0: distance from the centre seam (0..CW); y0: height from the floor
       d0[i] = side === -1 ? CW / 2 - px : px + CW / 2;
       y0[i] = py + CH / 2;
-      const pleat = 0.5 + 0.5 * Math.sin(d0[i] * 14);
-      const shade = 0.44 + 0.56 * pleat;
-      const vShade = 0.74 + 0.26 * (y0[i] / CH);
-      colors[i * 3] = base.r * shade * vShade * 2.1;
-      colors[i * 3 + 1] = base.g * shade * vShade * 2.1;
-      colors[i * 3 + 2] = base.b * shade * vShade * 2.1;
+      const phi = (d0[i] / CW) * N_FOLDS * Math.PI * 2;
+      const pleat = 0.5 + 0.5 * Math.sin(phi);
+      const shade = 0.5 + 0.5 * pleat;
+      const vShade = 0.72 + 0.28 * (y0[i] / CH);
+      colors[i * 3] = base.r * shade * vShade;
+      colors[i * 3 + 1] = base.g * shade * vShade;
+      colors[i * 3 + 2] = base.b * shade * vShade;
     }
     geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.94,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+    });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.frustumCulled = false;
     group.add(mesh);
-    panels.push({ geo, d0, y0, side });
+
+    const ringMesh = new THREE.InstancedMesh(ringGeo, gold, ringCount);
+    group.add(ringMesh);
+    panels.push({ geo, d0, y0, side, ringMesh });
   }
 
+  const rMat = new THREE.Matrix4();
   const update = (k: number) => {
-    const gather = 0.86 * k;
-    for (const { geo, d0, y0, side } of panels) {
+    const slide = 0.84 * (k * k * (3 - 2 * k));
+    const sway = Math.sin(k * Math.PI);
+    for (const { geo, d0, y0, side, ringMesh } of panels) {
       const pos = geo.attributes.position as THREE.BufferAttribute;
       for (let i = 0; i < pos.count; i++) {
-        const d = d0[i] + (CW - d0[i]) * gather;
-        const h = Math.max(0, 1 - y0[i] / CH);
-        const lift = k * 3.1 * Math.pow(h, 1.4) * (1 - 0.55 * (d0[i] / CW));
-        const pleat = Math.sin(d0[i] * 14) * (0.04 + 0.12 * k);
-        pos.setXYZ(i, side * (0.02 + d), y0[i] + lift, pleat);
+        const u = d0[i] / CW; // 0 = center meeting edge, 1 = outer wing
+        const hFrac = y0[i] / CH; // 0 = bottom hem, 1 = top rod
+        const phi = u * N_FOLDS * Math.PI * 2;
+        // Top rings lead while bottom fabric trails via inertia; outer edge remains anchored
+        const lag = sway * 0.24 * Math.pow(1 - hFrac, 1.35) * (1 - u);
+        const localSlide = Math.max(0, slide - lag);
+        const xBase = CW * (localSlide + (1 - localSlide) * u);
+        // Accordion fold depth grows as horizontal span compresses, keeping cloth arc length realistic
+        const foldZ = (0.075 + 0.24 * localSlide) * (0.42 + 0.58 * (1 - hFrac * 0.35)) * Math.sin(phi);
+        // Traveling wave + soft air billow while sliding sideways
+        const billowZ = sway * (0.14 * Math.sin(hFrac * Math.PI) * (1 - u * 0.5) + 0.06 * Math.sin(k * Math.PI * 2.4 - hFrac * 2.6));
+        // Catenary sag between brass rings at the top & slight hem lift in motion
+        const ringSag = -0.055 * (1 - 0.3 * localSlide) * Math.abs(Math.sin(phi * 0.5)) * Math.pow(hFrac, 3);
+        const hemWave = sway * 0.05 * Math.sin(u * Math.PI) * (1 - hFrac);
+        pos.setXYZ(i, side * (0.015 + xBase), y0[i] + ringSag + hemWave, foldZ + billowZ);
       }
       pos.needsUpdate = true;
+      geo.computeVertexNormals();
+
+      for (let r = 0; r < ringCount; r++) {
+        const u = r / (ringCount - 1);
+        const x = side * (0.015 + CW * (slide + (1 - slide) * u));
+        rMat.makeRotationY(Math.PI / 2).setPosition(x, CH + 0.02, 0.02);
+        ringMesh.setMatrixAt(r, rMat);
+      }
+      ringMesh.instanceMatrix.needsUpdate = true;
     }
   };
   update(0);
 
-  // Gilded pelmet positioned well clear in front of curtain folds at all open/closed states
-  const gold = lambert(COLORS.gold, { emissive: "#2b1f06" });
-  box(CW * 2 + 0.3, 0.7, 0.34, lambert("#4d1220"), 0, CH + 0.16, 0.28, group);
-  box(CW * 2 + 0.4, 0.09, 0.4, gold, 0, CH - 0.2, 0.28, group);
-  box(CW * 2 + 0.4, 0.09, 0.4, gold, 0, CH + 0.52, 0.28, group);
-  const tassel = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.3, 6), gold, 28);
+  // Theatrical matte velvet stage proscenium valance & gold trim
+  const valanceMat = matte("#4d101d", { roughness: 0.94, metalness: 0.02 });
+  box(CW * 2 + 0.6, 0.68, 0.34, valanceMat, 0, CH + 0.22, 0.22, group);
+  box(CW * 2 + 0.7, 0.075, 0.38, gold, 0, CH - 0.12, 0.24, group);
+  box(CW * 2 + 0.7, 0.075, 0.38, gold, 0, CH + 0.56, 0.24, group);
+  const tassel = new THREE.InstancedMesh(new THREE.ConeGeometry(0.065, 0.28, 8), gold, 32);
   const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 28; i++) {
-    m4.makeRotationX(Math.PI).setPosition(-CW + 0.25 + (i * (CW * 2 - 0.5)) / 27, CH - 0.4, 0.48);
+  for (let i = 0; i < 32; i++) {
+    m4.makeRotationX(Math.PI).setPosition(-CW + 0.2 + (i * (CW * 2 - 0.4)) / 31, CH - 0.3, 0.4);
     tassel.setMatrixAt(i, m4);
   }
   group.add(tassel);
@@ -381,12 +470,39 @@ export function buildHall() {
 }
 
 export function buildFoyerFloor() {
+  const group = new THREE.Group();
   const geo = new THREE.PlaneGeometry(16, FOYER_Z);
   tileUV(geo, 1.6, [16, FOYER_Z]);
-  const m = new THREE.Mesh(geo, lambert("#ffffff", { map: woodTex() }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.set(0, 0, FOYER_Z / 2);
-  return m;
+  const floor = new THREE.Mesh(geo, matte("#cfa97f", { map: woodTex(), roughness: 0.74, metalness: 0.02 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, 0, FOYER_Z / 2);
+  group.add(floor);
+
+  // Stage entrance royal runner carpet leading straight to the arched doors
+  const runner = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.7, FOYER_Z - 0.6),
+    matte("#1a263b", { map: carpetTex(), roughness: 0.95, metalness: 0.0 })
+  );
+  runner.rotation.x = -Math.PI / 2;
+  runner.position.set(0, 0.011, FOYER_Z / 2 - 0.15);
+  group.add(runner);
+
+  // Stage apron trim & warm recessed brass footlights across the front of the stage
+  const darkTrim = matte("#141b25", { roughness: 0.88, metalness: 0.05 });
+  const gold = brushedMetal(COLORS.gold, { roughness: 0.46, metalness: 0.72 });
+  const bulbMat = new THREE.MeshBasicMaterial({ color: "#ffe2a8" });
+  box(11.4, 0.035, 0.22, darkTrim, 0, 0.018, 4.15, group);
+  box(11.4, 0.015, 0.24, gold, 0, 0.038, 4.15, group);
+  for (let fx = -4.2; fx <= 4.2; fx += 1.4) {
+    if (Math.abs(fx) < 1.2) continue;
+    box(0.24, 0.08, 0.16, darkTrim, fx, 0.055, 4.15, group);
+    const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.05), bulbMat);
+    lens.position.set(fx, 0.075, 4.065);
+    lens.rotation.y = Math.PI;
+    group.add(lens);
+  }
+
+  return group;
 }
 
 // ---------- Hanging poster on two gold wires, slightly angled to the walkway ----------
@@ -437,8 +553,8 @@ export function buildFrame(ex: MuseumExhibit, glowMap: THREE.Texture) {
 // ---------- Brass calling bell on a pedestal ----------
 export function buildBell() {
   const group = new THREE.Group();
-  const brass = lambert(COLORS.brass, { emissive: "#3a2a08" });
-  const dark = lambert("#2a1a12");
+  const brass = brushedMetal(COLORS.brass, { roughness: 0.42, metalness: 0.75 });
+  const dark = matte("#1a222d", { roughness: 0.85 });
   const cyl = (rt: number, rb: number, hgt: number, mat: THREE.Material, y: number) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, hgt, 18), mat);
     m.position.y = y;

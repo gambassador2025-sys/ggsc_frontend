@@ -26,11 +26,10 @@ const ROOM_START: number[] = (() => {
 
 interface Props {
   initialRoom?: number;
-  onArchive: () => void;
-  onError: () => void;
+  onError?: () => void;
 }
 
-export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props) {
+export default function GuideTour({ initialRoom = 0, onError = () => {} }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -133,13 +132,9 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
     };
   }, []);
 
-  const handlePick = useCallback(
-    (e: PickEvent) => {
-      if (e.kind === "terminal") onArchive();
-      else setInspected(e);
-    },
-    [onArchive]
-  );
+  const handlePick = useCallback((e: PickEvent) => {
+    if (e.kind !== "terminal") setInspected(e);
+  }, []);
 
   const handleColor = useCallback((room: number, hex: string) => {
     setColors((c) => {
@@ -234,15 +229,18 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
           </div>
         )}
 
-        {/* Top-left Room chip */}
-        <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[46%] items-center gap-2 rounded-full border border-[#c9a24a]/45 bg-[#0a1222]/85 px-3 py-1.5 backdrop-blur-md sm:left-5 sm:top-5 sm:max-w-[52%]">
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: room >= 0 ? accent : "#c9a24a" }} />
-          <span className="truncate font-mono text-[10px] uppercase tracking-[0.18em] text-[#f1dca4]">
-            {room < 0 ? "The Foyer" : ev ? `Room ${String(room + 1).padStart(2, "0")} · ${ev.title}` : "The Archive"}
+        {/* Top-left Event placard */}
+        <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[54%] items-center gap-2.5 rounded-full border border-white/15 bg-[#0d1522]/85 px-3.5 py-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:left-5 sm:top-5 sm:max-w-[56%]">
+          <span
+            className="h-2 w-2 shrink-0 rounded-full ring-2 ring-white/15"
+            style={{ background: room >= 0 ? accent : "#7ce8ff", boxShadow: `0 0 8px ${room >= 0 ? accent : "#7ce8ff"}` }}
+          />
+          <span className="truncate text-[11px] font-medium tracking-[0.08em] text-[#F5F2EB] sm:text-xs">
+            {room < 0 ? "The Foyer" : ev ? ev.title : "GGSC Community"}
           </span>
         </div>
 
-        {/* Top-right Skip All Events & Archive controls (cleared cleanly left of navbar trigger) */}
+        {/* Top-right Skip All Events control (cleared cleanly left of navbar trigger) */}
         <div className="absolute right-14 top-3 z-30 flex items-center gap-2 sm:right-20 sm:top-5">
           <button
             type="button"
@@ -251,31 +249,30 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
           >
             Skip Events ↓
           </button>
-          <button
-            type="button"
-            onClick={onArchive}
-            className="hidden sm:inline-flex cursor-pointer rounded-full border border-white/20 bg-[#0a1222]/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#FCFBF9]/90 backdrop-blur-md transition-colors hover:bg-[#c9a24a] hover:text-[#0a1222]"
-          >
-            Archive grid
-          </button>
         </div>
 
-        {/* Guide speech bubble: crisp, readable on every stop & walk transition */}
+        {/* Guide speech bubble: dark museum frosted card matching the guide & gallery walls */}
         <div
           ref={bubbleRef}
           data-dock="head"
-          className="group pointer-events-none absolute left-0 top-0 z-30 w-[min(340px,calc(100vw-20px))] opacity-0 transition-opacity duration-200 will-change-transform md:w-[370px] lg:w-[420px]"
+          className="group pointer-events-none absolute left-0 top-0 z-30 w-[min(350px,calc(100vw-20px))] opacity-0 transition-opacity duration-200 will-change-transform md:w-[390px] lg:w-[440px]"
           style={{ ["--tail" as string]: "0px" }}
         >
-          <div className="relative rounded-2xl border border-[#c9a24a]/70 bg-[#FAF8F5] px-3.5 py-2.5 text-[#0a1623] shadow-[0_14px_34px_rgba(0,0,0,0.34)] sm:px-4 sm:py-3">
+          <div className="relative rounded-2xl border border-[#c9a24a]/45 bg-[#0d1522]/92 px-4 py-3 text-[#F5F2EB] shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:px-5 sm:py-3.5">
             <span
-              className="hidden group-data-[dock=bottom]:block absolute -top-[7px] h-3.5 w-3.5 rotate-45 border-l border-t border-[#c9a24a]/70 bg-[#FAF8F5]"
+              className="hidden group-data-[dock=bottom]:block absolute -top-[7px] h-3.5 w-3.5 rotate-45 border-l border-t border-[#c9a24a]/45 bg-[#0d1522]/95"
               style={{ left: "calc(50% + var(--tail) - 7px)" }}
               aria-hidden="true"
             />
-            <div className="absolute inset-x-0 top-0 h-[3px] rounded-t-2xl" style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }} />
+            <div
+              className="absolute inset-x-4 top-0 h-[2px] rounded-full opacity-90"
+              style={{ background: `linear-gradient(90deg, ${accent}, #7ce8ff, transparent)` }}
+            />
             <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-[9px] font-semibold uppercase tracking-[0.22em] text-[#8a6a1f]">{GUIDE}</p>
+              <div className="flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#7ce8ff] shadow-[0_0_8px_#7ce8ff]" aria-hidden="true" />
+                <p className="font-mono text-[9.5px] font-semibold uppercase tracking-[0.24em] text-[#f1dca4]">{GUIDE}</p>
+              </div>
               {ev && (meta.id === "poster" || meta.id === "photos") ? (
                 <button
                   type="button"
@@ -286,23 +283,23 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
                         : { kind: "poster", index: EVENTS[room].index }
                     )
                   }
-                  className="pointer-events-auto cursor-pointer rounded-full bg-[#0a1623] px-2.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-[#FAF8F5] transition-colors hover:bg-[#8a6a1f]"
+                  className="pointer-events-auto cursor-pointer rounded-full bg-[#F5F2EB] px-3 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#0d1522] transition-colors hover:bg-[#f1dca4]"
                 >
                   {meta.id === "photos" ? "Zoom Photos ↗" : "Zoom Poster ↗"}
                 </button>
               ) : (
                 ev && (
-                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#213960]/65">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#F5F2EB]/55">
                     Click frames to zoom
                   </span>
                 )
               )}
             </div>
-            <p aria-live="polite" className="mt-1 text-[12.5px] leading-[1.42] text-[#0a1623] sm:text-[13.5px] sm:leading-[1.48] md:text-[15px]">
+            <p aria-live="polite" className="mt-1.5 text-[13px] leading-[1.48] text-[#F5F2EB]/95 sm:text-[14px] sm:leading-[1.54] md:text-[15px]">
               {say}
             </p>
             <span
-              className="group-data-[dock=bottom]:hidden absolute -bottom-[7px] h-3.5 w-3.5 rotate-45 border-b border-r border-[#c9a24a]/70 bg-[#FAF8F5]"
+              className="group-data-[dock=bottom]:hidden absolute -bottom-[7px] h-3.5 w-3.5 rotate-45 border-b border-r border-[#c9a24a]/45 bg-[#0d1522]/95"
               style={{ left: "calc(50% + var(--tail) - 7px)" }}
               aria-hidden="true"
             />
@@ -321,7 +318,7 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#8a6a1f]">
                   {inspected.kind === "poster"
-                    ? `${inspectedEvent?.code ?? "Poster"} · Featured Plaque`
+                    ? `${inspectedEvent?.tag ?? "Featured"} · Event Poster`
                     : `Frame ${String(inspected.index + 1).padStart(2, "0")} / ${String(inspectedMoments.length).padStart(2, "0")}`}
                 </p>
                 <h3 className="mt-1 text-2xl sm:text-3xl uppercase tracking-wide text-[#0a1623]">
@@ -441,13 +438,6 @@ export default function GuideTour({ initialRoom = 0, onArchive, onError }: Props
             atEnd && !inspected ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
-          <button
-            type="button"
-            onClick={onArchive}
-            className="cursor-pointer rounded-full bg-[#FCFBF9] px-5 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#0a1222] shadow-lg transition-colors hover:bg-[#c9a24a]"
-          >
-            Open the photo archive
-          </button>
           <button
             type="button"
             onClick={() => scrollToY(0, true)}

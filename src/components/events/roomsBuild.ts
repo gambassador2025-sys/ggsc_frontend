@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { COLORS, box, canvasTexture, lambert, tileUV, woodTex } from "./museumProps";
+import { COLORS, box, brushedMetal, canvasTexture, matte, tileUV, woodTex } from "./museumProps";
 import { HALL, type MuseumExhibit } from "./museumExhibits";
 import { PLACEMENTS, ROOM, SPECS, type RoomSpec } from "./tourData";
 
@@ -10,11 +10,15 @@ const CSS_FONT = "FoglihtenNo07, Georgia, serif";
 // ---------------------------------------------------------------------------
 export interface Shared {
   panel: THREE.Texture;
+  panelBump: THREE.Texture;
   wood: THREE.Texture;
   rug: THREE.Texture;
   arch: (len: number, door: number) => THREE.ExtrudeGeometry;
-  gold: THREE.MeshLambertMaterial;
-  brass: THREE.MeshLambertMaterial;
+  gold: THREE.MeshStandardMaterial;
+  brass: THREE.MeshStandardMaterial;
+  darkFrame: THREE.MeshStandardMaterial;
+  matBoard: THREE.MeshStandardMaterial;
+  molding: THREE.MeshStandardMaterial;
   bulb: THREE.MeshBasicMaterial;
   lanternGeo: THREE.CylinderGeometry;
   bulbGeo: THREE.SphereGeometry;
@@ -26,20 +30,54 @@ export interface Shared {
 export function makeShared(glow: THREE.Texture): Shared {
   const panel = canvasTexture(
     128,
-    256,
+    512,
     (ctx, w, h) => {
+      // Gallery vertical gradient: dark upper frieze, warm-lit exhibit zone, deep shadow toward baseboard
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#ffffff");
-      g.addColorStop(1, "#eceae4");
+      g.addColorStop(0, "#aeb5bf");
+      g.addColorStop(0.16, "#b9c0ca");
+      g.addColorStop(0.22, "#f6f7f9");
+      g.addColorStop(0.56, "#e3e7ed");
+      g.addColorStop(0.84, "#aeb6c2");
+      g.addColorStop(1, "#8d96a3");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "rgba(20,36,63,0.06)";
+
+      // Subtle matte plaster mineral grain
+      for (let i = 0; i < 650; i++) {
+        const rx = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+        const ry = (Math.sin(i * 78.233) * 19341.123) % 1;
+        const x = Math.abs(rx) * w;
+        const y = Math.abs(ry) * h;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.045)";
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      // Subtle architectural seam & shadow reveal under the frieze
+      ctx.fillStyle = "rgba(0,0,0,0.12)";
       ctx.fillRect(0, 0, 2, h);
       ctx.fillRect(w - 2, 0, 2, h);
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.fillRect(3, 0, 2, h);
-      ctx.fillStyle = "rgba(20,36,63,0.035)";
-      ctx.fillRect(14, 22, w - 28, h - 44);
+      ctx.fillRect(0, Math.round(h * 0.2), w, 4);
+      ctx.fillStyle = "rgba(255,255,255,0.035)";
+      ctx.fillRect(10, Math.round(h * 0.24), w - 20, Math.round(h * 0.56));
+    },
+    true
+  );
+
+  const panelBump = canvasTexture(
+    128,
+    256,
+    (ctx, w, h) => {
+      ctx.fillStyle = "#808080";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) {
+        const rx = (Math.sin(i * 39.346) * 23421.631) % 1;
+        const ry = (Math.sin(i * 91.713) * 51234.417) % 1;
+        ctx.fillStyle = i % 2 === 0 ? "#8c8c8c" : "#747474";
+        ctx.fillRect(Math.abs(rx) * w, Math.abs(ry) * h, 2, 2);
+      }
+      ctx.fillStyle = "#626262";
+      ctx.fillRect(0, 0, 2, h);
     },
     true
   );
@@ -92,11 +130,15 @@ export function makeShared(glow: THREE.Texture): Shared {
 
   return {
     panel,
+    panelBump,
     wood: woodTex(),
     rug,
     arch,
-    gold: lambert(COLORS.gold, { emissive: "#2b1f06" }),
-    brass: lambert(COLORS.brass, { emissive: "#3a2a08" }),
+    gold: brushedMetal("#b89143", { roughness: 0.44, metalness: 0.72 }),
+    brass: brushedMetal("#a8843d", { roughness: 0.48, metalness: 0.68 }),
+    darkFrame: matte("#111720", { roughness: 0.84, metalness: 0.06 }),
+    matBoard: matte("#ebe6dc", { roughness: 0.94, metalness: 0.0 }),
+    molding: matte("#141b25", { roughness: 0.88, metalness: 0.04 }),
     bulb: new THREE.MeshBasicMaterial({ color: "#ffe2a8" }),
     lanternGeo: new THREE.CylinderGeometry(0.22, 0.14, 0.28, 10),
     bulbGeo: new THREE.SphereGeometry(0.12, 8, 6),
@@ -120,11 +162,27 @@ function makePlate(S: Shared, lines: Array<[string, number, string]>, w: number,
   const draw = () => {
     const ctx = c.getContext("2d")!;
     ctx.clearRect(0, 0, px, py);
-    ctx.fillStyle = "#14243f";
+    const g = ctx.createLinearGradient(0, 0, 0, py);
+    g.addColorStop(0, "#101722");
+    g.addColorStop(0.5, "#16202e");
+    g.addColorStop(1, "#0d131d");
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, px, py);
-    ctx.strokeStyle = COLORS.gold;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(6, 6, px - 12, py - 12);
+
+    // Double hairline antique-gold museum border with subtle corner accents
+    ctx.strokeStyle = "rgba(201,162,74,0.85)";
+    ctx.lineWidth = Math.max(2, Math.round(px * 0.005));
+    ctx.strokeRect(8, 8, px - 16, py - 16);
+    ctx.strokeStyle = "rgba(201,162,74,0.32)";
+    ctx.lineWidth = Math.max(1, Math.round(px * 0.002));
+    ctx.strokeRect(18, 18, px - 36, py - 36);
+
+    const tick = Math.max(10, Math.round(px * 0.022));
+    ctx.fillStyle = "rgba(201,162,74,0.9)";
+    for (const [cx, cy] of [[14, 14], [px - 14 - tick * 0.35, 14], [14, py - 14 - tick * 0.35], [px - 14 - tick * 0.35, py - 14 - tick * 0.35]]) {
+      ctx.fillRect(cx, cy, tick * 0.35, tick * 0.35);
+    }
+
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const gap = py / (lines.length + 1);
@@ -132,7 +190,7 @@ function makePlate(S: Shared, lines: Array<[string, number, string]>, w: number,
       ctx.font = `${size}px ${CSS_FONT}`;
       ctx.fillStyle = color;
       let t = text;
-      while (ctx.measureText(t).width > px - 50 && t.length > 4) t = t.slice(0, -2);
+      while (ctx.measureText(t).width > px - 64 && t.length > 4) t = t.slice(0, -2);
       if (t !== text) t = t.trimEnd() + "…";
       ctx.fillText(t, px / 2, gap * (i + 1));
     });
@@ -154,11 +212,12 @@ export interface PhotoSlot {
 
 export function buildPhotoFrame(S: Shared, w: number, h: number) {
   const group = new THREE.Group();
-  box(w + 0.2, h + 0.2, 0.06, S.gold, 0, 0, 0, group);
-  box(w + 0.1, h + 0.1, 0.06, lambert("#f4ead2"), 0, 0, 0.015, group);
-  const mat = new THREE.MeshBasicMaterial({ color: "#1a2438", toneMapped: false });
+  // Crisp matte-black museum frame + warm ivory mat board
+  box(w + 0.18, h + 0.18, 0.055, S.darkFrame, 0, 0, 0, group);
+  box(w + 0.09, h + 0.09, 0.05, S.matBoard, 0, 0, 0.018, group);
+  const mat = new THREE.MeshBasicMaterial({ color: "#151d2a", toneMapped: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  mesh.position.z = 0.052;
+  mesh.position.z = 0.048;
   group.add(mesh);
   return { group, mesh, mat };
 }
@@ -218,29 +277,49 @@ function buildWall(S: Shared, wallMat: THREE.Material, wainMat: THREE.Material, 
     const m = new THREE.Mesh(S.arch(len, door), wallMat);
     m.position.z = -wall;
     g.add(m);
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.07, 8, 28, Math.PI), S.gold);
-    arch.position.set(door, 3.3, 0.03);
-    g.add(arch);
-    box(0.14, 3.3, 0.14, S.gold, door - 1.56, 1.65, 0.03, g);
-    box(0.14, 3.3, 0.14, S.gold, door + 1.56, 1.65, 0.03, g);
+    const archOuter = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.085, 10, 32, Math.PI), S.molding);
+    archOuter.position.set(door, 3.3, 0.02);
+    g.add(archOuter);
+    const archBrass = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.024, 8, 32, Math.PI), S.brass);
+    archBrass.position.set(door, 3.3, 0.04);
+    g.add(archBrass);
+    box(0.22, 0.3, 0.12, S.molding, door, 4.9, 0.03, g); // keystone
+    for (const s of [-1, 1]) {
+      box(0.2, 3.3, 0.24, S.molding, door + s * 1.6, 1.65, -0.08, g); // deep jamb
+      box(0.26, 0.24, 0.28, S.molding, door + s * 1.6, 0.12, -0.07, g); // plinth
+      box(0.26, 0.12, 0.28, S.molding, door + s * 1.6, 3.28, -0.07, g); // capital
+      box(0.032, 3.28, 0.04, S.brass, door + s * 1.5, 1.64, 0.03, g); // brass reveal
+    }
+    box(3.16, 0.016, 0.28, S.molding, door, 0.008, -0.08, g); // threshold sill
     if (plaque) {
       const p = makePlate(S, [["NEXT ROOM", 26, COLORS.gold], [plaque.toUpperCase(), 40, "#FCFBF9"]], 2.8, 0.62);
       p.position.set(door, 5.1, 0.03);
       g.add(p);
     }
   }
-  // wainscot + rail stop cleanly short of perpendicular corner walls (`trimInset`) so corners never z-fight
+  // wainscot + chair-rail + baseboard stop cleanly short of perpendicular corner walls (`trimInset`) so corners never z-fight
   const edge = len / 2 - trimInset;
   const spans: Array<[number, number]> = door === null ? [[-edge, edge]] : [[-edge, door - 1.5], [door + 1.5, edge]];
   for (const [x0, x1] of spans) {
-    if (x1 - x0 < 0.05) continue;
-    box(x1 - x0, 1.05, 0.12, wainMat, (x0 + x1) / 2, 0.525, 0, g);
-    box(x1 - x0, 0.05, 0.16, S.gold, (x0 + x1) / 2, 1.08, 0.02, g);
+    const sw = x1 - x0;
+    if (sw < 0.05) continue;
+    const xc = (x0 + x1) / 2;
+    box(sw, 1.04, 0.08, wainMat, xc, 0.52, 0, g);
+    box(sw, 0.12, 0.12, S.molding, xc, 0.06, 0.01, g);
+    box(sw, 0.055, 0.13, S.molding, xc, 1.055, 0.015, g);
+    box(sw, 0.016, 0.14, S.brass, xc, 1.09, 0.02, g);
   }
+  // Upper coffered museum frieze + crown molding (matching classic gallery architecture)
   const crownLen = len - trimInset * 2;
   if (crownLen > 0.1) {
-    box(crownLen, 0.22, 0.22, wainMat, 0, H - 0.11, 0.05, g);
-    box(crownLen, 0.04, 0.26, S.gold, 0, H - 0.24, 0.06, g);
+    box(crownLen, 0.18, 0.18, S.molding, 0, H - 0.09, 0.04, g);
+    box(crownLen, 0.05, 0.12, S.molding, 0, 4.48, 0.025, g);
+    box(crownLen, 0.018, 0.13, S.brass, 0, 4.44, 0.03, g);
+    const step = 1.1;
+    for (let rx = -crownLen / 2 + 0.55; rx <= crownLen / 2 - 0.55; rx += step) {
+      if (door !== null && Math.abs(rx - door) < 1.65) continue;
+      box(0.055, 0.9, 0.045, S.molding, rx, 4.95, 0.018, g);
+    }
   }
   return g;
 }
@@ -271,11 +350,11 @@ export function buildRoom(i: number, S: Shared, ex: MuseumExhibit | null, nextTi
   g.position.set(pl.x, 0, pl.z);
   g.rotation.y = pl.yaw;
 
-  const wallMat = lambert("#efeae0", { map: S.panel });
-  const wainMat = lambert("#14243f");
-  const ceilMat = lambert("#0d182b");
-  const floorMat = lambert("#d8c2a6", { map: S.wood });
-  const rugMat = lambert("#1a2b4c", { map: S.rug });
+  const wallMat = matte("#212b38", { map: S.panel, bumpMap: S.panelBump, bumpScale: 0.012, roughness: 0.91, metalness: 0.03 });
+  const wainMat = matte("#141b25", { roughness: 0.9, metalness: 0.04 });
+  const ceilMat = matte("#0c121b", { roughness: 0.94, metalness: 0.02 });
+  const floorMat = matte("#cba780", { map: S.wood, roughness: 0.72, metalness: 0.02 });
+  const rugMat = matte("#19253a", { map: S.rug, roughness: 0.95, metalness: 0.0 });
 
   const fg = new THREE.PlaneGeometry(W, L);
   tileUV(fg, 1.6, [W, L]);
@@ -318,7 +397,7 @@ export function buildRoom(i: number, S: Shared, ex: MuseumExhibit | null, nextTi
   const e = ex?.event;
   const banner = makePlate(
     S,
-    e ? [[`ROOM ${String(i + 1).padStart(2, "0")} · ${e.code}`, 30, COLORS.gold], [e.title.toUpperCase(), 78, "#FCFBF9"], [e.date, 30, "#E6EDF7"]] : [["GGSC · UEM KOLKATA", 30, COLORS.gold], ["THE ARCHIVE", 78, "#FCFBF9"], ["Every photo in one place", 30, "#E6EDF7"]],
+    e ? [[e.title.toUpperCase(), 80, "#FCFBF9"], [e.date, 32, COLORS.gold]] : [["GGSC GALLERY", 80, "#FCFBF9"], ["Every moment together", 32, COLORS.gold]],
     6.2,
     1.5,
     1536
@@ -353,15 +432,17 @@ export function buildRoom(i: number, S: Shared, ex: MuseumExhibit | null, nextTi
     pg.rotation.y = -ps * (Math.PI / 2);
     g.add(pg);
 
-    const glowMat = new THREE.MeshBasicMaterial({ map: S.glow, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending });
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 2.6, h + 2.4), glowMat);
+    const glowMat = new THREE.MeshBasicMaterial({ map: S.glow, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 2.8, h + 2.6), glowMat);
     glow.position.z = 0.01;
     pg.add(glow);
-    box(w + 0.26, h + 0.26, 0.08, S.gold, 0, 0, 0.03, pg);
-    box(w + 0.12, h + 0.12, 0.08, lambert("#1c0f12"), 0, 0, 0.055, pg);
-    const mat = new THREE.MeshBasicMaterial({ color: "#1a2438", toneMapped: false });
+    // Multi-tiered ornate matte-gold museum frame with dark inner fillet
+    box(w + 0.34, h + 0.34, 0.05, S.gold, 0, 0, 0.025, pg);
+    box(w + 0.22, h + 0.22, 0.07, S.brass, 0, 0, 0.04, pg);
+    box(w + 0.10, h + 0.10, 0.075, S.darkFrame, 0, 0, 0.058, pg);
+    const mat = new THREE.MeshBasicMaterial({ color: "#151d2a", toneMapped: false });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    mesh.position.z = 0.105;
+    mesh.position.z = 0.102;
     mesh.userData.poster = ex.index;
     pg.add(mesh);
     fade.push({ mat, k: 0, ready: false });
@@ -378,7 +459,7 @@ export function buildRoom(i: number, S: Shared, ex: MuseumExhibit | null, nextTi
 
     poster = { mesh, mat, glowMat, index: ex.index };
     lampSpot = new THREE.Vector3(ps * (half - 0.9), 0, cz + w / 2 + 1.1);
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.82, 14), lambert(COLORS.mahogany));
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.82, 14), matte(COLORS.mahogany, { roughness: 0.78 }));
     ped.position.set(lampSpot.x, 0.41, lampSpot.z);
     g.add(ped);
     box(0.5, 0.05, 0.5, S.gold, lampSpot.x, 0.84, lampSpot.z, g);
@@ -407,17 +488,17 @@ export function buildRoom(i: number, S: Shared, ex: MuseumExhibit | null, nextTi
 
   const setHue = (h: number, s: number) => {
     const H0 = h / 360;
-    const S0 = Math.min(0.14, Math.max(0.05, (s / 100) * 0.16));
+    const S0 = Math.min(0.32, Math.max(0.14, (s / 100) * 0.34));
     const sr = THREE.SRGBColorSpace;
-    // Soft museum limestone plaster subtly tinted by the poster; keeps warm oak floor & royal navy joinery minimal and cohesive
-    const tint = new THREE.Color().setHSL(H0, S0, 0.88, sr);
-    const stone = new THREE.Color("#efeae0");
-    wallMat.color.copy(stone).lerp(tint, 0.55);
-    const wainTint = new THREE.Color().setHSL(H0, 0.38, 0.17, sr);
-    wainMat.color.set("#14243f").lerp(wainTint, 0.35);
-    ceilMat.color.set("#0d182b").lerp(wainTint, 0.25);
-    floorMat.color.set("#d8c2a6");
-    rugMat.color.set("#1a2b4c").lerp(new THREE.Color().setHSL(H0, 0.42, 0.24, sr), 0.3);
+    // Deep matte charcoal-slate museum walls subtly tinted per event room so every room remains distinct
+    const tint = new THREE.Color().setHSL(H0, S0, 0.24, sr);
+    const slate = new THREE.Color("#212b38");
+    wallMat.color.copy(slate).lerp(tint, 0.48);
+    const wainTint = new THREE.Color().setHSL(H0, Math.min(0.38, S0 * 1.1), 0.14, sr);
+    wainMat.color.set("#141b25").lerp(wainTint, 0.38);
+    ceilMat.color.set("#0c121b").lerp(wainTint, 0.25);
+    floorMat.color.set("#cba780");
+    rugMat.color.set("#18243a").lerp(new THREE.Color().setHSL(H0, 0.42, 0.22, sr), 0.32);
     return `#${new THREE.Color().setHSL(H0, Math.min(0.68, Math.max(0.35, (s / 100) * 0.65)), 0.54, sr).getHexString(sr)}`;
   };
 
