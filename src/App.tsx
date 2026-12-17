@@ -34,7 +34,7 @@ function SinglePageContent() {
   }, [pathname])
 
   return (
-    <main className="w-full max-w-full overflow-x-hidden">
+    <main className="w-full max-w-full overflow-x-clip">
       <Home />
       <About />
       <Events />
