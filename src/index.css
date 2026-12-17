@@ -446,3 +446,23 @@ body.modal-open {
 .modal-custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(33, 57, 96, 0.75);
 }
+
+/* Museum HUD */
+@keyframes hudIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
