@@ -1,3 +1,5 @@
+import reviewContactDivider from "../assets/section_divider/Review_Contact_section_divider_pc.png";
+
 export default function Reviews() {
   const testimonials = [
     {
@@ -20,16 +22,16 @@ export default function Reviews() {
   return (
     <section
       id="reviews"
-      className="w-full min-h-screen bg-beige text-royal-dark flex flex-col justify-between items-center px-6 py-12"
+      className="w-full min-h-screen bg-beige text-royal-dark flex flex-col justify-between items-center pt-12 pb-0"
     >
-      <div className="text-center pt-2">
+      <div className="text-center pt-2 px-6">
         <h2 className="text-5xl sm:text-6xl md:text-7xl font-extrabold tracking-wider uppercase text-royal-dark">
           Reviews
         </h2>
         <div className="w-24 h-1.5 bg-royal mx-auto mt-3 rounded-full" />
       </div>
 
-      <div className="max-w-4xl w-full grid md:grid-cols-3 gap-6 my-auto">
+      <div className="max-w-4xl w-full grid md:grid-cols-3 gap-6 my-auto px-6">
         {testimonials.map((item, idx) => (
           <div
             key={idx}
@@ -45,8 +47,17 @@ export default function Reviews() {
         ))}
       </div>
 
-      <div className="text-xs text-royal-dark/60 uppercase tracking-wider">
+      <div className="text-xs text-royal-dark/60 uppercase tracking-wider px-6">
         Voices of Our Growing Community
+      </div>
+
+      {/* Section Divider between Reviews and Contact */}
+      <div className="w-full relative z-20 select-none pointer-events-none translate-y-10 sm:translate-y-16 md:translate-y-20 overflow-hidden">
+        <img
+          src={reviewContactDivider}
+          alt="Reviews to Contact Section Divider"
+          className="w-full h-auto block object-cover object-bottom"
+        />
       </div>
     </section>
   );
