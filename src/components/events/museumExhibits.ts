@@ -205,6 +205,8 @@ const archive: MuseumExhibit = {
 
 export const MUSEUM_EXHIBITS: MuseumExhibit[] = [...posters, archive];
 
+export const EVENT_MOMENTS = MOMENTS;
+
 export const ALL_MOMENTS: MuseumMoment[] = [
   ...MOMENTS.cydropreneur,
   ...MOMENTS["chamber-of-secrets"],
