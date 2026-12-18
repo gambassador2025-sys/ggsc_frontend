@@ -7,6 +7,8 @@ export default function Cursor() {
   const [isPointer, setIsPointer] = useState(false)
   const [isClicked, setIsClicked] = useState(false)
   const [isTouchDevice, setIsTouchDevice] = useState(false)
+  // True while the mouse is over the Contact section, which uses its own gold cursor
+  const [isInContact, setIsInContact] = useState(false)
 
   useEffect(() => {
     // Disable custom cursor on touch/mobile devices
@@ -35,15 +37,13 @@ export default function Cursor() {
 
     const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null
-      if (
+      setIsInContact(!!target?.closest('#contact'))
+      const pointerTarget = !!(
         target &&
-        (target.closest('a, button, [role="button"], input, select, textarea, [data-cursor="pointer"]') ||
-          window.getComputedStyle(target).cursor === 'pointer')
-      ) {
-        setIsPointer(true)
-      } else {
-        setIsPointer(false)
-      }
+        (target.closest('a, button, [role="button"], input, select, textarea, [data-cursor="pointer"], .cursor-pointer') ||
+          target.style.cursor === 'pointer')
+      )
+      setIsPointer(pointerTarget)
     }
 
     const handleMouseLeave = () => {
@@ -80,7 +80,7 @@ export default function Cursor() {
     <div
       ref={cursorRef}
       className={`fixed top-0 left-0 pointer-events-none z-[9999] will-change-transform transition-opacity duration-150 ${
-        isVisible ? 'opacity-100' : 'opacity-0'
+        isVisible && !isInContact ? 'opacity-100' : 'opacity-0'
       }`}
       style={{
         transform: 'translate3d(-100px, -100px, 0)',
