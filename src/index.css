@@ -4,19 +4,7 @@
 
 @font-face {
   font-family: "FoglihtenNo07";
-  src:
-    url("./assets/font/FoglihtenNo07.otf") format("opentype"),
-    url("./assets/font/FoglihtenNo07.ttf") format("truetype");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "FoglihtenNo07calt";
-  src:
-    url("./assets/font/FoglihtenNo07calt.otf") format("opentype"),
-    url("./assets/font/FoglihtenNo07calt.ttf") format("truetype");
+  src: url("./assets/font/FoglihtenNo07.otf") format("opentype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -52,12 +40,12 @@ h6,
 
 html {
   scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
 }
 
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
 }
 
@@ -445,4 +433,43 @@ body.modal-open {
 
 .modal-custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(33, 57, 96, 0.75);
+}
+
+/* Museum HUD */
+@keyframes hudIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Pause offscreen team pendulum animations to save GPU compositor cycles */
+.team-paused [class*="animate-pendulum-"] {
+  animation-play-state: paused !important;
+}
+
+@keyframes review-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-review-progress {
+  transform-origin: left center;
+  animation: review-progress 5s linear forwards;
 }
