@@ -459,3 +459,17 @@ body.modal-open {
 .team-paused [class*="animate-pendulum-"] {
   animation-play-state: paused !important;
 }
+
+@keyframes review-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-review-progress {
+  transform-origin: left center;
+  animation: review-progress 5s linear forwards;
+}

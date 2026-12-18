@@ -174,27 +174,27 @@ export const ARCHIVE_EVENTS: EventItem[] = [
 
 export const EVENT_TESTIMONIALS: EventTestimonial[] = [
   {
-    name: "Debdip G.",
+    name: "Debdip Ghosh",
     text: "It was a lovely event really enjoyed a lot and lastly learned something.",
   },
   {
-    name: "Shrabani M.",
+    name: "Shrabani Modak",
     text: "Thank you to the entire Cydropreneur team for organizing such a wonderful event. Keep inspiring and creating more opportunities!",
   },
   {
-    name: "Shaurya D.",
+    name: "Shaurya Das",
     text: "You killed it guys.",
   },
   {
-    name: "Vaishnavi G.",
+    name: "Vaishnavi Gupta",
     text: "You all just have taken initiative for us to climb our first career related milestone.",
   },
   {
-    name: "Hardik B.",
+    name: "Hardik Basu",
     text: "Organizing such events are no joke so this was a job very well done.",
   },
   {
-    name: "Swayang N.",
+    name: "Swayang Nayek",
     text: "Website is very good...",
   },
 ];
