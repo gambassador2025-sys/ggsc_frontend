@@ -1,9 +1,9 @@
-import cydropreneurPoster from "../assets/events/posters/cydropreneur.png";
+import cydropreneurPoster from "../assets/events/posters/cydropreneur.webp";
 import chamberPoster from "../assets/events/posters/chamber-of-secrets.jpeg";
-import gameNightPoster from "../assets/events/posters/game-night.jpeg";
-import codingNinjaPoster from "../assets/events/posters/coding-ninja.jpeg";
+import gameNightPoster from "../assets/events/posters/game-night.webp";
+import codingNinjaPoster from "../assets/events/posters/coding-ninja.webp";
 import untoldPerceptionPoster from "../assets/events/posters/untold-perception.jpeg";
-import mysticanvasPoster from "../assets/events/posters/mysticanvas.jpeg";
+import mysticanvasPoster from "../assets/events/posters/mysticanvas.webp";
 
 export interface EventItem {
   id: string;

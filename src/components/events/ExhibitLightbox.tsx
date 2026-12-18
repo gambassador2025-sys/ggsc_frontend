@@ -62,7 +62,7 @@ export default function ExhibitLightbox({ items, index, heading, onIndex, onClos
         </div>
 
         <div className="min-h-0 flex-1 bg-[#070d1a] flex items-center justify-center overflow-hidden">
-          <img src={item.src} alt={item.title} className="max-h-[68vh] w-full object-contain" />
+          <img src={item.src} alt={item.title} decoding="async" className="max-h-[68vh] w-full object-contain" />
         </div>
 
         <div className="px-4 py-3 flex items-center justify-between gap-3 bg-[#0c1629] border-t border-white/10">

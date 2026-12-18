@@ -1,4 +1,4 @@
-import reviewContactDivider from "../assets/section_divider/Review_Contact_section_divider_pc.png";
+import reviewContactDivider from "../assets/section_divider/Review_Contact_section_divider_pc.webp";
 
 export default function Reviews() {
   const testimonials = [
@@ -56,6 +56,8 @@ export default function Reviews() {
         <img
           src={reviewContactDivider}
           alt="Reviews to Contact Section Divider"
+          loading="lazy"
+          decoding="async"
           className="w-full h-auto block object-cover object-bottom"
         />
       </div>

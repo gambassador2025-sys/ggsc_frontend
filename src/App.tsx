@@ -1,17 +1,22 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Navbar from './components/navbar'
-import Footer from './components/footer'
 import Scrollbar from './components/scrollbar'
 import BackToTop from './components/back-to-top'
 import Cursor from './components/cursor'
 import Home from './sections/home'
-import About from './sections/about'
-import Events from './sections/events'
-import Team from './sections/team'
-import Gallery from './sections/gallery'
-import Reviews from './sections/reviews'
-import Contact from './sections/contact'
+
+const About = lazy(() => import('./sections/about'))
+const Events = lazy(() => import('./sections/events'))
+const Team = lazy(() => import('./sections/team'))
+const Gallery = lazy(() => import('./sections/gallery'))
+const Reviews = lazy(() => import('./sections/reviews'))
+const Contact = lazy(() => import('./sections/contact'))
+const Footer = lazy(() => import('./components/footer'))
+
+function SectionFallback({ id, className = 'w-full min-h-screen bg-beige' }: { id: string; className?: string }) {
+  return <section id={id} className={className} aria-busy="true" />
+}
 
 function SinglePageContent() {
   const { pathname } = useLocation()
@@ -36,12 +41,24 @@ function SinglePageContent() {
   return (
     <main className="w-full max-w-full overflow-x-clip">
       <Home />
-      <About />
-      <Events />
-      <Team />
-      <Gallery />
-      <Reviews />
-      <Contact />
+      <Suspense fallback={<SectionFallback id="about" />}>
+        <About />
+      </Suspense>
+      <Suspense fallback={<SectionFallback id="events" className="w-full min-h-screen bg-[#0a1222]" />}>
+        <Events />
+      </Suspense>
+      <Suspense fallback={<SectionFallback id="team" />}>
+        <Team />
+      </Suspense>
+      <Suspense fallback={<SectionFallback id="gallery" />}>
+        <Gallery />
+      </Suspense>
+      <Suspense fallback={<SectionFallback id="reviews" />}>
+        <Reviews />
+      </Suspense>
+      <Suspense fallback={<SectionFallback id="contact" className="w-full min-h-[80vh] bg-[#071746]" />}>
+        <Contact />
+      </Suspense>
     </main>
   )
 }
@@ -65,7 +82,9 @@ export default function App() {
           <Route path="/contact" element={<SinglePageContent />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        <Footer />
+        <Suspense fallback={<div className="w-full h-48 bg-beige" />}>
+          <Footer />
+        </Suspense>
       </div>
     </BrowserRouter>
   )

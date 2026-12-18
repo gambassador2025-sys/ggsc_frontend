@@ -302,6 +302,7 @@ function MemberHangingCard({
               alt={member.name}
               className="w-full h-full object-cover object-top scale-115 origin-top transition-transform duration-500 group-hover:scale-120"
               loading="lazy"
+              decoding="async"
               draggable={false}
             />
           </div>
@@ -470,11 +471,24 @@ const buildMobilePair = (a: TeamMember, b: TeamMember): CableNode[] => [
 ];
 
 export default function Team() {
+  const sectionRef = useRef<HTMLElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerWidth, setContainerWidth] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth : 1200
   );
   const [hoveredCard, setHoveredCard] = useState<string | null>(null);
+  const [inView, setInView] = useState(true);
+
+  useEffect(() => {
+    const sec = sectionRef.current;
+    if (!sec) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: "150px 0px" }
+    );
+    io.observe(sec);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const updateWidth = () => {
@@ -501,8 +515,11 @@ export default function Team() {
 
   return (
     <section
+      ref={sectionRef}
       id="team"
-      className="w-full min-h-screen bg-beige text-royal-dark flex flex-col justify-center items-center px-2 sm:px-6 py-12 relative overflow-hidden select-none"
+      className={`w-full min-h-screen bg-beige text-royal-dark flex flex-col justify-center items-center px-2 sm:px-6 py-12 relative overflow-hidden select-none${
+        inView ? "" : " team-paused"
+      }`}
     >
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-gradient-to-b from-royal-accent/5 via-sky-200/10 to-transparent blur-3xl rounded-full pointer-events-none -z-10" />
 

@@ -4,19 +4,7 @@
 
 @font-face {
   font-family: "FoglihtenNo07";
-  src:
-    url("./assets/font/FoglihtenNo07.otf") format("opentype"),
-    url("./assets/font/FoglihtenNo07.ttf") format("truetype");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "FoglihtenNo07calt";
-  src:
-    url("./assets/font/FoglihtenNo07calt.otf") format("opentype"),
-    url("./assets/font/FoglihtenNo07calt.ttf") format("truetype");
+  src: url("./assets/font/FoglihtenNo07.otf") format("opentype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -465,4 +453,9 @@ body.modal-open {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Pause offscreen team pendulum animations to save GPU compositor cycles */
+.team-paused [class*="animate-pendulum-"] {
+  animation-play-state: paused !important;
 }

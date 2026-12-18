@@ -323,7 +323,7 @@ export default function Gallery() {
                           }
                           className="w-16 h-16 sm:w-28 sm:h-28 md:w-36 md:h-36 overflow-hidden bg-[#14243f] shadow-md"
                         >
-                          <img src={item.src} alt={item.title} className="h-full w-full object-cover" draggable={false} />
+                          <img src={item.src} alt={item.title} loading="lazy" decoding="async" className="h-full w-full object-cover" draggable={false} />
                         </motion.div>
                       );
                     })}
@@ -373,6 +373,7 @@ export default function Gallery() {
                       src={cell.item.src}
                       alt={cell.item.title}
                       loading="lazy"
+                      decoding="async"
                       draggable={false}
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
@@ -423,6 +424,7 @@ export default function Gallery() {
             <img
               src={visiblePhotos[lightboxIndex].src}
               alt={visiblePhotos[lightboxIndex].title}
+              decoding="async"
               className="max-h-[68vh] w-full bg-[#0A1623]/5 object-contain"
             />
 
