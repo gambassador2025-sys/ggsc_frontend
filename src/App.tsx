@@ -82,7 +82,7 @@ export default function App() {
           <Route path="/contact" element={<SinglePageContent />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        <Suspense fallback={<div className="w-full h-48 bg-beige" />}>
+        <Suspense fallback={<div className="w-full h-48 bg-[#0B1F59]" />}>
           <Footer />
         </Suspense>
       </div>

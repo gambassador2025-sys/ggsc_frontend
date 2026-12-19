@@ -1,13 +1,48 @@
+import { useRef, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { motion, useInView, useReducedMotion } from "framer-motion";
 import ggscLogo from "../assets/icons/GGSC.webp";
+
+const FOOTER_STARS = [
+  { t: "10%", l: "6%", s: 16, d: 3.1 },
+  { t: "24%", l: "92%", s: 20, d: 2.7 },
+  { t: "58%", l: "3%", s: 14, d: 3.4 },
+  { t: "72%", l: "95%", s: 18, d: 2.9 },
+];
+
+function FooterStarburst({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="footerStarSilver" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F5F2EB" />
+          <stop offset="1" stopColor="#B8C2D4" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M50 0 L55 42 L100 50 L55 58 L50 100 L45 58 L0 50 L45 42 Z"
+        fill="url(#footerStarSilver)"
+      />
+    </svg>
+  );
+}
 
 export default function Footer() {
   const navigate = useNavigate();
+  const footerRef = useRef<HTMLElement>(null);
+  const bannerRef = useRef<HTMLHeadingElement>(null);
+  const inView = useInView(footerRef, { margin: "160px 0px" });
+  const bannerInView = useInView(bannerRef, { amount: "some" });
+  const reduce = !!useReducedMotion();
+  const active = inView && !reduce;
 
-  const bannerText = "GGSC UEMK";
-
-  // The 4 official Google brand colors (Blue, Red, Yellow, Green)
-  const googleColors = ["#4285F4", "#EA4335", "#FBBC05", "#34A853"];
+  const bannerWords = ["GGSC", "UEMK"];
+  const bannerText = bannerWords.join(" ");
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -19,12 +54,12 @@ export default function Footer() {
     { name: "Contact", path: "/contact" },
   ];
 
-  // Social channels directly from GGSC Cydropreneur event matching screenshot order & styling
   const socialLinks = [
     {
       name: "WhatsApp",
       href: "https://chat.whatsapp.com/ImdIqwRXTdcHxy0LirVSQQ",
-      hoverBorder: "hover:border-[#25D366]/60 hover:text-[#25D366]",
+      hoverBorder:
+        "hover:border-[#4ADE80]/70 hover:text-[#4ADE80] hover:shadow-[0_0_16px_rgba(74,222,128,0.28)]",
       icon: (
         <svg
           className="w-5 h-5"
@@ -39,7 +74,8 @@ export default function Footer() {
     {
       name: "Instagram",
       href: "https://www.instagram.com/ggsc_uemk",
-      hoverBorder: "hover:border-[#E1306C]/60 hover:text-[#E1306C]",
+      hoverBorder:
+        "hover:border-[#F472B6]/70 hover:text-[#F472B6] hover:shadow-[0_0_16px_rgba(244,114,182,0.28)]",
       icon: (
         <svg
           className="w-5 h-5"
@@ -60,7 +96,8 @@ export default function Footer() {
     {
       name: "LinkedIn",
       href: "https://www.linkedin.com/in/ggsc-uemk",
-      hoverBorder: "hover:border-[#0A66C2]/60 hover:text-[#0A66C2]",
+      hoverBorder:
+        "hover:border-[#60A5FA]/70 hover:text-[#60A5FA] hover:shadow-[0_0_16px_rgba(96,165,250,0.28)]",
       icon: (
         <svg
           className="w-5 h-5"
@@ -75,7 +112,8 @@ export default function Footer() {
     {
       name: "Facebook",
       href: "https://www.facebook.com/share/1Cd7Y97m99/",
-      hoverBorder: "hover:border-[#1877F2]/60 hover:text-[#1877F2]",
+      hoverBorder:
+        "hover:border-[#93C5FD]/70 hover:text-[#93C5FD] hover:shadow-[0_0_16px_rgba(147,197,253,0.28)]",
       icon: (
         <svg
           className="w-5 h-5"
@@ -90,23 +128,101 @@ export default function Footer() {
   ];
 
   const handleLinkClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
+    e: MouseEvent<HTMLAnchorElement>,
     path: string,
   ) => {
     e.preventDefault();
     navigate(path);
   };
 
-  // Pre-calculate letter Google colors
-  let colorCounter = 0;
-
   return (
-    <footer className="w-full bg-gradient-to-b from-beige via-[#ECE8DF] to-[#E2DED4] text-royal-dark pt-24 sm:pt-32 pb-12 px-6 sm:px-10 lg:px-16 select-none">
-      <div className="max-w-6xl mx-auto">
-        {/* Main Footer Info */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 pb-6 sm:pb-8">
-          {/* Brand Section (Spans 6 cols) */}
-          <div className="md:col-span-6 flex flex-col items-start">
+    <footer
+      ref={footerRef}
+      className="relative w-full overflow-x-clip text-[#F5F2EB] pt-10 sm:pt-14 pb-10 sm:pb-12 px-5 sm:px-10 lg:px-16 select-none -mt-px"
+      style={{
+        background:
+          "linear-gradient(180deg, #142D68 0%, #0B1F59 55%, #071746 100%)",
+      }}
+    >
+      {/* Nightly Starry Sky Decorations (synced with Contact section) */}
+      <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+        <div
+          className="absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(1px 1px at 20px 30px, #F5F2EB 50%, transparent 51%), radial-gradient(1px 1px at 90px 80px, #F5F2EB 50%, transparent 51%), radial-gradient(1.5px 1.5px at 150px 20px, #F5F2EB 50%, transparent 51%)",
+            backgroundSize: "180px 140px",
+          }}
+        />
+
+        {FOOTER_STARS.map((st, i) => (
+          <motion.span
+            key={i}
+            className="absolute"
+            style={{ top: st.t, left: st.l }}
+            animate={active ? { opacity: [0.25, 0.95, 0.25] } : undefined}
+            transition={{
+              duration: st.d,
+              repeat: Infinity,
+              ease: "easeInOut",
+              delay: i * 0.45,
+            }}
+          >
+            <FooterStarburst size={st.s} />
+          </motion.span>
+        ))}
+      </div>
+
+      <div className="relative z-10 max-w-6xl mx-auto">
+        {/* Silvery Interactive Typography ("GGSC UEMK") First */}
+        <div className="pt-6 sm:pt-10 pb-10 sm:pb-16 flex justify-center items-center">
+          <h2
+            ref={bannerRef}
+            className="footer-banner font-black text-[clamp(2.6rem,14.5vw,11.5rem)] tracking-tight flex flex-row flex-nowrap whitespace-nowrap justify-center items-center gap-x-[0.3em] text-center cursor-default leading-none"
+            aria-label={bannerText}
+          >
+            {bannerWords.map((word, wordIdx) => {
+              const offset = bannerWords
+                .slice(0, wordIdx)
+                .reduce((sum, w) => sum + w.length, 0);
+
+              return (
+                <span key={word} className="whitespace-nowrap inline-block">
+                  {word.split("").map((char, index) => {
+                    const letterIdx = offset + index;
+
+                    return (
+                      <motion.span
+                        key={`${word}-${index}`}
+                        className="inline-block will-change-transform"
+                        initial={reduce ? false : { opacity: 0, y: -36 }}
+                        animate={
+                          reduce || bannerInView
+                            ? { opacity: 1, y: 0 }
+                            : { opacity: 0, y: -36 }
+                        }
+                        transition={{
+                          duration: reduce ? 0 : 0.55,
+                          delay: !reduce && bannerInView ? letterIdx * 0.085 : 0,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                      >
+                        <span className="footer-letter">
+                          <span className="footer-letter-glyph">{char}</span>
+                        </span>
+                      </motion.span>
+                    );
+                  })}
+                </span>
+              );
+            })}
+          </h2>
+        </div>
+
+        {/* Main Footer Info Grid (below GGSC UEMK) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-10 lg:gap-16 pb-12 sm:pb-20 pt-4 sm:pt-8">
+          {/* Brand Section (Spans 6 cols on md+) */}
+          <div className="sm:col-span-2 md:col-span-6 flex flex-col items-start text-left">
             <div className="flex items-center gap-3.5 mb-5">
               <img
                 src={ggscLogo}
@@ -115,40 +231,35 @@ export default function Footer() {
                 decoding="async"
                 className="w-11 h-11 object-contain"
               />
-              <div>
-                <span className="text-2xl sm:text-3xl font-black tracking-wider text-royal-dark block leading-none">
-                  GGSC UEMK
-                </span>
-                <span className="text-xs uppercase tracking-widest text-royal font-bold block mt-1.5">
-                  Google Gemini Student Community
-                </span>
-              </div>
+              <span className="text-base sm:text-lg font-bold tracking-wider uppercase text-[#F5F2EB] leading-snug text-left">
+                Google Gemini Student Community UEMK
+              </span>
             </div>
 
-            <p className="text-sm text-royal-dark/75 leading-relaxed max-w-md mb-6">
+            <p className="text-sm text-[#F5F2EB]/75 leading-relaxed max-w-md mb-6">
               Empowering student developers and creators at the University of
-              Engineering & Management, Kolkata through hands-on AI workshops,
-              hackathons, and collaborative open-source projects.
+              Engineering &amp; Management, Kolkata through hands-on AI
+              workshops, hackathons, and collaborative open-source projects.
             </p>
 
-            <span className="text-xs text-royal-dark/60 font-medium">
-              University of Engineering & Management, Kolkata · West Bengal,
+            <span className="text-xs text-[#D8D1C6]/70 font-medium">
+              University of Engineering &amp; Management, Kolkata · West Bengal,
               India
             </span>
           </div>
 
-          {/* Quick Navigation (Spans 3 cols) */}
-          <div className="md:col-span-3">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-royal-navy mb-4">
+          {/* Quick Navigation (Spans 3 cols on md+) */}
+          <div className="md:col-span-3 flex flex-col items-start text-left">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-[#D8D1C6] mb-4">
               Navigation
             </h4>
-            <ul className="space-y-2 text-sm">
+            <ul className="space-y-2 text-sm text-left">
               {navLinks.map((link) => (
                 <li key={link.name}>
                   <a
                     href={link.path}
                     onClick={(e) => handleLinkClick(e, link.path)}
-                    className="text-royal-dark/70 hover:text-royal hover:translate-x-0.5 inline-block transition-all duration-150 cursor-pointer"
+                    className="text-[#F5F2EB]/75 hover:text-white hover:translate-x-0.5 inline-block transition-all duration-150 cursor-pointer"
                   >
                     {link.name}
                   </a>
@@ -157,14 +268,13 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Connect & Social Squircles (Spans 3 cols) */}
-          <div className="md:col-span-3">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-royal-navy mb-4">
+          {/* Connect & Social Squircles (Spans 3 cols on md+) */}
+          <div className="md:col-span-3 flex flex-col items-start text-left">
+            <h4 className="text-xs font-bold uppercase tracking-widest text-[#D8D1C6] mb-4">
               Socials
             </h4>
 
-            {/* 4 Squircle Buttons (matching uploaded screenshot style) */}
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex flex-wrap justify-start items-center gap-3 mb-6">
               {socialLinks.map((social) => (
                 <a
                   key={social.name}
@@ -173,20 +283,20 @@ export default function Footer() {
                   rel="noopener noreferrer"
                   aria-label={social.name}
                   title={social.name}
-                  className={`w-11 h-11 rounded-2xl bg-white/60 border border-beige-dark/90 flex items-center justify-center text-royal-dark/80 hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200 shadow-sm ${social.hoverBorder}`}
+                  className={`w-11 h-11 rounded-2xl bg-[rgba(245,242,235,0.08)] border border-[rgba(245,242,235,0.28)] backdrop-blur-md flex items-center justify-center text-[#F5F2EB]/85 hover:bg-[rgba(245,242,235,0.16)] hover:scale-105 active:scale-95 transition-all duration-200 shadow-[0_8px_20px_rgba(7,23,70,0.4)] ${social.hoverBorder}`}
                 >
                   {social.icon}
                 </a>
               ))}
             </div>
 
-            <div className="text-xs text-royal-dark/70 space-y-1">
-              <span className="block text-royal-dark/50 uppercase tracking-wider text-[10px] font-semibold">
+            <div className="text-xs text-[#F5F2EB]/70 space-y-1">
+              <span className="block text-[#D8D1C6]/65 uppercase tracking-wider text-[10px] font-semibold">
                 Get in Touch
               </span>
               <a
                 href="mailto:ggscuemk@gmail.com"
-                className="text-sm font-medium text-royal hover:underline block"
+                className="text-sm font-medium text-[#F5F2EB] hover:text-white hover:underline block break-all"
               >
                 ggscuemk@gmail.com
               </a>
@@ -194,59 +304,9 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* 
-            Interactive Typography Watermark ("GGSC UEMK"):
-            - Balanced spacing directly below the footer columns
-            - Each letter animates to an official Google Color on hover (Blue, Red, Yellow, Green)
-            - Moves up slightly on PC only
-          */}
-        <div className="pt-2 sm:pt-4 pb-10 sm:pb-14 flex justify-center items-center overflow-hidden">
-          <h2
-            className="font-black text-6xl sm:text-8xl md:text-9xl lg:text-[10.5rem] xl:text-[13rem] tracking-tight text-beige-dark/80 flex flex-wrap justify-center items-center text-center cursor-default leading-none"
-            aria-label={bannerText}
-          >
-            {bannerText.split("").map((char, index) => {
-              if (char === " ") {
-                return (
-                  <span
-                    key={index}
-                    className="inline-block w-6 sm:w-10 md:w-16"
-                  >
-                    &nbsp;
-                  </span>
-                );
-              }
-
-              const color = googleColors[colorCounter % googleColors.length];
-              colorCounter++;
-
-              return (
-                <span
-                  key={index}
-                  className="footer-letter"
-                  style={{ "--hover-color": color } as React.CSSProperties}
-                >
-                  {char}
-                </span>
-              );
-            })}
-          </h2>
-        </div>
-
-        {/* Bottom Sub-Footer: Minimal & Refined */}
-        <div className="pt-6 border-t border-beige-dark/40 flex flex-col sm:flex-row items-center justify-between text-xs text-royal-dark/60 gap-4">
+        {/* Bottom Sub-Footer */}
+        <div className="pt-7 sm:pt-8 border-t border-[#F5F2EB]/15 flex items-center justify-center text-center text-xs text-[#D8D1C6]/70">
           <p>© 2026 GGSC UEMK. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <span className="hover:text-royal transition cursor-pointer">
-              Code of Conduct
-            </span>
-            <span className="hover:text-royal transition cursor-pointer">
-              Privacy
-            </span>
-            <span className="hover:text-royal transition cursor-pointer">
-              Terms
-            </span>
-          </div>
         </div>
       </div>
     </footer>

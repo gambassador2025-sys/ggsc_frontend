@@ -29,7 +29,7 @@ export interface EventTestimonial {
   text: string;
 }
 
-// Top 3 flagship/signature exhibitions featured across Bays 01–03
+// Top 3 flagship/signature exhibitions featured across Bays 01 to 03
 export const FEATURED_EVENTS: EventItem[] = [
   {
     id: "cydropreneur",
@@ -42,7 +42,7 @@ export const FEATURED_EVENTS: EventItem[] = [
     tagline: "Your Next Line of Code Could Be a Company",
     desc: "Build Android applications in an immersive, hands-on workshop.",
     story:
-      "Organised by GGSC in collaboration with the IEM/UEM Innovation & Entrepreneurship Development Cell and Dept. of CST, CSIT, CSE (NW) & CSE (CS) — an intensive build lab uniting Android engineering, Gemini AI, and product pitching.",
+      "Organised by GGSC in collaboration with the IEM/UEM Innovation & Entrepreneurship Development Cell and Dept. of CST, CSIT, CSE (NW) & CSE (CS): an intensive build lab uniting Android engineering, Gemini AI, and product pitching.",
     highlights: [
       "10 AM Onwards · Live Android & AI Build Lab",
       "Ideation to Product Pitching Track",
@@ -85,14 +85,14 @@ export const FEATURED_EVENTS: EventItem[] = [
     title: "Game Night",
     tag: "Gaming",
     statusLabel: "Arena Series",
-    date: "28th – 30th April, 2026",
+    date: "28th to 30th April, 2026",
     venue: "Student Center · Online",
     tagline: "Roll the Fate. Rise Through Chaos. Become the Conqueror.",
     desc: "Strategy, chaos, and late-night gaming battles across multiple arenas.",
     story:
-      "Three nights of high-stakes strategic gauntlets guiding players across six escalating stages — Start, Build, Debug, Strategy, Execute, and Victory.",
+      "Three nights of high-stakes strategic gauntlets guiding players across six escalating stages: Start, Build, Debug, Strategy, Execute, and Victory.",
     highlights: [
-      "3-Night Multi-Arena Gauntlet (28th–30th April)",
+      "3-Night Multi-Arena Gauntlet (28th-30th April)",
       "6-Stage Progression: Start to Victory",
       "Organised with CST, CSIT, CSE(CS) & CSE(NW)",
       "Squad Brackets & Live Standings",
@@ -118,9 +118,9 @@ export const ARCHIVE_EVENTS: EventItem[] = [
     tagline: "Think · Code · Conquer",
     desc: "Competitive coding challenge focused on speed, logic, and problem solving.",
     story:
-      "An intense one-hour HackerRank algorithmic sprint (8 PM – 9 PM) open to 1st through 3rd year students across CST, CSIT, CSE(NW), and CSE(CS).",
+      "An intense one-hour HackerRank algorithmic sprint (8 PM to 9 PM) open to 1st through 3rd year students across CST, CSIT, CSE(NW), and CSE(CS).",
     highlights: [
-      "Hosted on HackerRank (8 PM – 9 PM)",
+      "Hosted on HackerRank (8 PM to 9 PM)",
       "Open for 1st to 3rd Year Students",
       "Timed Leaderboard & Logic Sprint",
     ],
@@ -134,7 +134,7 @@ export const ARCHIVE_EVENTS: EventItem[] = [
     title: "Untold Perception",
     tag: "Photography",
     statusLabel: "Visual Storytelling",
-    date: "Sept 26 – Oct 04, 2025",
+    date: "Sept 26 to Oct 04, 2025",
     venue: "Creative Hall",
     tagline: "Capture the Uncaptureable · Visualisation of the Six Senses",
     desc: "A visual exploration of human senses through abstract photography and storytelling.",
@@ -142,7 +142,7 @@ export const ARCHIVE_EVENTS: EventItem[] = [
       "A multi-day photography challenge inviting creators to translate sight, sound, touch, intuition, and emotion into evocative visual frames.",
     highlights: [
       "Theme: Visualisation of the Six Senses",
-      "Submission Window: Sept 26 – Oct 4, 2025",
+      "Submission Window: Sept 26 to Oct 4, 2025",
       "Results Declared October 11, 2025",
     ],
     poster: untoldPerceptionPoster,

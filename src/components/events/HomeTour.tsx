@@ -10,36 +10,36 @@ const GUIDE = "Geo";
 /** Personified organizer-voice storytelling per event room */
 const STORY_OVERRIDES: Record<string, Partial<{ intro: string; poster: string; moments: string; outro: string }>> = {
   cydropreneur: {
-    intro: "Welcome into Room 1 — Cydropreneur! Back on August 8th, 2026, we packed FICCI Auditorium from 10 AM onwards with our Innovation Cell and four departments.",
-    poster: "Take a look at our keynote poster — 'Your Next Line of Code Could Be a Company.' We built this day around live Android Studio, Gemini AI, and product pitching.",
-    moments: "Look along this wall — real frames from inside the hall: packed laptop aisles, whiteboard breakdowns, and live mentor Q&As. Tap any frame to step closer!",
+    intro: "Welcome into Room 1: Cydropreneur! Back on August 8th, 2026, we packed FICCI Auditorium from 10 AM onwards with our Innovation Cell and four departments.",
+    poster: "Take a look at our keynote poster: 'Your Next Line of Code Could Be a Company.' We built this day around live Android Studio, Gemini AI, and product pitching.",
+    moments: "Look along this wall for real frames from inside the hall: packed laptop aisles, whiteboard breakdowns, and live mentor Q&As. Tap any frame to step closer!",
     outro: "We watched so many raw ideas turn into working demos in one afternoon. Ready for mystery? Follow me through the door into Chamber of Secrets.",
   },
   "chamber-of-secrets": {
-    intro: "Step into Room 2 — Chamber of Secrets! On Feb 7th, 2026, we turned all of UEM Kolkata into a live campus-wide cipher trail.",
+    intro: "Step into Room 2: Chamber of Secrets! On Feb 7th, 2026, we turned all of UEM Kolkata into a live campus-wide cipher trail.",
     poster: "See that crest on the poster? Squads raced checkpoint to checkpoint decoding clues and logic riddles against the clock to unlock the final Vault.",
-    moments: "These candid snapshots still make me smile — teams huddled by the desk, briefings on the board, and that final dash to solve the last mystery.",
-    outro: "Nothing matched the energy of squads sprinting across campus with clue sheets! Next room brings three nights of pure arena chaos — Game Night.",
+    moments: "These candid snapshots still make me smile: teams huddled by the desk, briefings on the board, and that final dash to solve the last mystery.",
+    outro: "Nothing matched the energy of squads sprinting across campus with clue sheets! Next room brings three nights of pure arena chaos: Game Night.",
   },
   "game-night": {
-    intro: "You just walked into Room 3 — Game Night! From April 28th to 30th, 2026, three late nights transformed our Student Center into a multi-arena tournament.",
-    poster: "Look up at the poster — six escalating stages: Start, Build, Debug, Strategy, Execute, and Victory. Even debugging turned into a crowd sport!",
+    intro: "You just walked into Room 3: Game Night! From April 28th to 30th, 2026, three late nights transformed our Student Center into a multi-arena tournament.",
+    poster: "Look up at the poster for six escalating stages: Start, Build, Debug, Strategy, Execute, and Victory. Even debugging turned into a crowd sport!",
     outro: "Three nights, live leaderboards, and nonstop cheering with CST, CSIT, CSE(CS), and CSE(NW). Follow me into Room 4 for a pure coding sprint.",
   },
   "coding-ninja": {
-    intro: "Quiet focus in Room 4 — Coding Ninja! October 19th, 2025 inside Lab 4, where it was strictly clock vs code from 8 PM to 9 PM on HackerRank.",
-    poster: "Keep your eyes on the poster — 'Think · Code · Conquer.' One clean hour for 1st to 3rd year coders to test speed, logic, and edge cases.",
-    outro: "Submissions kept flying onto the leaderboard right up to 9 PM! Next room slows time right down — let's open the door to Untold Perception.",
+    intro: "Quiet focus in Room 4: Coding Ninja! October 19th, 2025 inside Lab 4, where it was strictly clock vs code from 8 PM to 9 PM on HackerRank.",
+    poster: "Keep your eyes on the poster: 'Think · Code · Conquer.' One clean hour for 1st to 3rd year coders to test speed, logic, and edge cases.",
+    outro: "Submissions kept flying onto the leaderboard right up to 9 PM! Next room slows time right down. Let's open the door to Untold Perception.",
   },
   "untold-perception": {
-    intro: "Slow down as you step into Room 5 — Untold Perception. Running Sept 26 to Oct 4, 2025 inside Creative Hall, this room celebrates visual storytelling.",
-    poster: "Here is the heart of the exhibit — 'Visualisation of the Six Senses.' We challenged photographers to frame sight, sound, touch, and intuition in a single shot.",
-    outro: "When results came out on October 11th, every photograph felt deeply personal. One final event room remains before the archive — MystiCanvas!",
+    intro: "Slow down as you step into Room 5: Untold Perception. Running Sept 26 to Oct 4, 2025 inside Creative Hall, this room celebrates visual storytelling.",
+    poster: "Here is the heart of the exhibit: 'Visualisation of the Six Senses.' We challenged photographers to frame sight, sound, touch, and intuition in a single shot.",
+    outro: "When results came out on October 11th, every photograph felt deeply personal. One final event room remains before the archive: MystiCanvas!",
   },
   mysticanvas: {
-    intro: "And here is Room 6 — MystiCanvas! Back on September 24th, 2025, student designers met online to translate tech concepts into bold visual posters.",
-    poster: "Look closely at the poster details — 'Where Creativity Meets Canvas.' Every stroke balanced artistic expression with GGSC's visual identity.",
-    outro: "That wraps up every event room in our house! Walk with me through this last arch — I saved our favorite community wall for the end.",
+    intro: "And here is Room 6: MystiCanvas! Back on September 24th, 2025, student designers met online to translate tech concepts into bold visual posters.",
+    poster: "Look closely at the poster details: 'Where Creativity Meets Canvas.' Every stroke balanced artistic expression with GGSC's visual identity.",
+    outro: "That wraps up every event room in our house! Walk with me through this last arch. I saved our favorite community wall for the end.",
   },
 };
 
@@ -170,7 +170,7 @@ function buildRooms(hues: Record<string, Hue>): Room[] {
       kind: "lobby",
       pal: navy,
       steps: [
-        { text: `Hello, and welcome home! I'm ${GUIDE}, and I look after GGSC at UEM Kolkata. Come in, come in — let me show you around.`, pose: "wave", wall: "lobby" },
+        { text: `Hello, and welcome home! I'm ${GUIDE}, and I look after GGSC at UEM Kolkata. Come in, come in, let me show you around.`, pose: "wave", wall: "lobby" },
         { text: `Every room in this house is one of our events. Each has its poster on the wall and a story I'd love to tell you. Shall we begin?`, pose: "door", wall: "door" },
       ],
     },
@@ -183,12 +183,12 @@ function buildRooms(hues: Record<string, Hue>): Room[] {
     const o = STORY_OVERRIDES[ex.id] ?? {};
     const steps: Step[] = [
       {
-        text: o.intro ?? `Welcome to Room ${i + 1} — ${ev.title}! ${ev.date} at ${ev.venue}. Step inside and let me show you what happened here.`,
+        text: o.intro ?? `Welcome to Room ${i + 1}: ${ev.title}! ${ev.date} at ${ev.venue}. Step inside and let me show you what happened here.`,
         pose: "wave",
         wall: "intro",
       },
       {
-        text: o.poster ?? `Have a look at the poster on the wall — ${ev.tagline}`,
+        text: o.poster ?? `Have a look at the poster on the wall: ${ev.tagline}`,
         pose: "poster",
         wall: "poster",
       },
@@ -200,13 +200,13 @@ function buildRooms(hues: Record<string, Hue>): Room[] {
     }
     if (ex.moments.length) {
       steps.push({
-        text: o.moments ?? `And this wall is the day itself — real photos from the room. Tap any frame if you'd like a closer look.`,
+        text: o.moments ?? `And this wall is the day itself: real photos from the room. Tap any frame if you'd like a closer look.`,
         pose: "photos",
         wall: "photos",
       });
     }
     steps.push({
-      text: o.outro ?? (next ? `That's ${ev.title}. Shall we move along? Next door is ${next.title}.` : `That's ${ev.title}. Come along — there's one last room, and it's my favourite.`),
+      text: o.outro ?? (next ? `That's ${ev.title}. Shall we move along? Next door is ${next.title}.` : `That's ${ev.title}. Come along, there's one last room, and it's my favourite.`),
       pose: "door",
       wall: "door",
     });

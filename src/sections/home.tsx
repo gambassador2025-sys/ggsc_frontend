@@ -56,31 +56,34 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Lower section divider asset shifted upwards with parabolic beige curve cut */}
-      <div className="w-full relative z-10 -mt-24 sm:-mt-36 md:-mt-52 lg:-mt-66 translate-y-44 sm:translate-y-0 select-none pointer-events-none">
-        {/* Parabolic beige cut aligned with the section divider curve */}
-        <svg
-          viewBox="0 0 2172 724"
-          className="w-full h-full absolute inset-0 -z-10"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M 0,220 Q 1086,760 2172,220 L 2172,724 L 0,724 Z"
-            fill="#F5F2EB"
+      {/* Lower section divider + beige base grouped together so flex justify-between never splits them */}
+      <div className="w-full relative z-10 mt-auto select-none pointer-events-none">
+        <div className="relative w-full -mt-10 sm:-mt-36 md:-mt-52 lg:-mt-66">
+          {/* Parabolic beige cut aligned with the section divider curve */}
+          <svg
+            viewBox="0 0 2172 724"
+            className="w-full h-full absolute inset-0 -z-10"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M 0,220 Q 1086,760 2172,220 L 2172,725 L 0,725 Z"
+              fill="#F5F2EB"
+            />
+          </svg>
+
+          <img
+            src={homeAboutDivider}
+            alt="Home to About Section Divider"
+            decoding="async"
+            fetchPriority="high"
+            className="block w-full h-auto object-cover object-bottom"
           />
-        </svg>
+        </div>
 
-        <img
-          src={homeAboutDivider}
-          alt="Home to About Section Divider"
-          decoding="async"
-          fetchPriority="high"
-          className="w-full h-auto object-cover object-bottom"
-        />
+        {/* Area below the section divider with solid beige colour */}
+        <div className="w-full bg-beige h-32 md:h-48 -mt-px" />
       </div>
-
-      {/* Area below the section divider with solid beige colour */}
-      <div className="w-full bg-beige h-52 sm:h-32 md:h-48 -mt-1" />
     </section>
   );
 }

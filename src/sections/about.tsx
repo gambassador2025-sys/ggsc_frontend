@@ -6,7 +6,7 @@ import aboutEventDivider from "../assets/section_divider/About_Event_section_div
 
 const HEADING_TEXT = "The next generation of AI builders starts here.";
 const PARAGRAPH_TEXT =
-  "GGSC is the official Google Gemini Student Community at UEM Kolkata — part of the Google Student Ambassador Program. We unite students across engineering, design, and research into a unified AI-learning community.";
+  "GGSC is the official Google Gemini Student Community at UEM Kolkata, part of the Google Student Ambassador Program. We unite students across engineering, design, and research into a unified AI-learning community.";
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -113,7 +113,7 @@ export default function About() {
   return (
     <section
       id="about"
-      className="w-full min-h-screen bg-beige text-royal-dark relative z-20 flex flex-col justify-start items-center pt-0 sm:pt-10 pb-0 max-w-full"
+      className="w-full min-h-screen bg-beige text-royal-dark relative z-20 flex flex-col justify-start items-center -mt-0.5 pt-0.5 sm:pt-10 pb-0 max-w-full"
     >
       {/* Content wrapper with kinetic marquee framing */}
       <div className="w-full relative flex flex-col items-center px-6 pb-8 sm:pb-12 -translate-y-12 sm:translate-y-0">
@@ -229,7 +229,7 @@ export default function About() {
         </h3>
 
         <p className="text-sm sm:text-base text-royal-dark/75 max-w-lg mx-auto mb-6 leading-relaxed">
-          GGSC unites the builders, researchers, designers and dreamers of UEM Kolkata — all powered by Google Gemini.
+          GGSC unites the builders, researchers, designers and dreamers of UEM Kolkata, all powered by Google Gemini.
         </p>
 
         {/* Key Community Metrics */}
@@ -263,14 +263,29 @@ export default function About() {
       </div>
 
       {/* Section Divider between About and Events */}
-      <div className="w-full relative z-20 select-none pointer-events-none -mt-6 sm:-mt-10 md:-mt-16 -mb-10 sm:-mb-16 md:-mb-24 translate-y-2 sm:translate-y-3 md:translate-y-4 overflow-hidden">
-        <img
-          src={aboutEventDivider}
-          alt="About to Events Section Divider"
-          loading="lazy"
-          decoding="async"
-          className="w-full h-auto object-cover object-bottom"
-        />
+      <div className="w-full relative z-20 select-none pointer-events-none mt-auto -mb-px">
+        <div className="relative w-full aspect-[2172/654] overflow-hidden -mt-6 sm:-mt-10 md:-mt-16">
+          <div className="relative w-full">
+            <svg
+              viewBox="0 0 2172 724"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full"
+            >
+              <path
+                d="M 0 455 L 217 455 L 434 515 L 651 535 L 868 565 L 1086 590 L 1303 590 L 1520 585 L 1737 545 L 1954 510 L 2172 445 L 2172 725 L 0 725 Z"
+                fill="#0a1222"
+              />
+            </svg>
+            <img
+              src={aboutEventDivider}
+              alt="About to Events Section Divider"
+              loading="lazy"
+              decoding="async"
+              className="relative block w-full h-auto"
+            />
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -116,16 +116,16 @@ const MOMENTS: Record<string, MuseumMoment[]> = {
     { id: "cos-desk", title: "Registration Desk", src: cosDesk },
   ],
   "game-night": [
-    { id: "game-gridlock", title: "Gridlock Protocol — Darshan Raj", src: gameGridlock },
-    { id: "game-ladderpunk", title: "Ladderpunk 2099 — Soumyajit Ray", src: gameLadderpunk },
-    { id: "game-deepsea", title: "Deep Sea Dash — Neha Chowdhury", src: gameDeepsea },
-    { id: "game-cosmic", title: "Cosmic Arena — Hrishikesh Mehta", src: gameCosmic },
+    { id: "game-gridlock", title: "Gridlock Protocol - Darshan Raj", src: gameGridlock },
+    { id: "game-ladderpunk", title: "Ladderpunk 2099 - Soumyajit Ray", src: gameLadderpunk },
+    { id: "game-deepsea", title: "Deep Sea Dash - Neha Chowdhury", src: gameDeepsea },
+    { id: "game-cosmic", title: "Cosmic Arena - Hrishikesh Mehta", src: gameCosmic },
   ],
   mysticanvas: [
-    { id: "mysti-anweeksha", title: "Durga AI — Anweeksha", src: mystiAnweeksha },
-    { id: "mysti-anwesha", title: "Durga & AI — Anwesha Dutta", src: mystiAnwesha },
-    { id: "mysti-saudamini", title: "Tech Mandala — Saudamini Roy", src: mystiSaudamini },
-    { id: "mysti-sayanjit", title: "Cyber Circuit Trishul — Sayanjit Das", src: mystiSayanjit },
+    { id: "mysti-anweeksha", title: "Durga AI - Anweeksha", src: mystiAnweeksha },
+    { id: "mysti-anwesha", title: "Durga & AI - Anwesha Dutta", src: mystiAnwesha },
+    { id: "mysti-saudamini", title: "Tech Mandala - Saudamini Roy", src: mystiSaudamini },
+    { id: "mysti-sayanjit", title: "Cyber Circuit Trishul - Sayanjit Das", src: mystiSayanjit },
   ],
 };
 
@@ -135,7 +135,7 @@ const PLAQUES: Record<string, Array<{ eyebrow: string; heading: string; bullets:
       eyebrow: "FORMAT · HACKERRANK SPRINT",
       heading: "Think · Code · Conquer",
       bullets: [
-        "1-hour timed algorithmic duel (8 PM – 9 PM)",
+        "1-hour timed algorithmic duel (8 PM to 9 PM)",
         "Open across 1st to 3rd Year cohorts",
         "Focused on speed, logic & clean edge cases",
       ],
@@ -156,7 +156,7 @@ const PLAQUES: Record<string, Array<{ eyebrow: string; heading: string; bullets:
       heading: "Visualisation of Six Senses",
       bullets: [
         "Translating sight, sound, touch & intuition into frames",
-        "Submission window: Sept 26 – Oct 4, 2025",
+        "Submission window: Sept 26 to Oct 4, 2025",
         "Creative Hall showcase & Oct 11 results",
       ],
     },
@@ -223,7 +223,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     roomIndex: -1,
     wallSide: 0,
     speakerLabel: "Geo · GGSC Organizer",
-    thought: "Hey there! Welcome to the GGSC House. Scroll gently and walk inside with me — every room ahead is a real event we built!",
+    thought: "Hey there! Welcome to the GGSC House. Scroll gently and walk inside with me. Every room ahead is a real event we built!",
   },
   // ROOM 1: CYDROPRENEUR (0.08 -> 0.21)
   {
@@ -233,7 +233,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: -1,
     exhibitIndex: 0,
     speakerLabel: "Room 01 · Cydropreneur",
-    thought: "Welcome to Room 1 — Cydropreneur! Back on Aug 8, we packed FICCI Auditorium from 10 AM onwards mixing Android Studio, Gemini AI & pitching.",
+    thought: "Welcome to Room 1: Cydropreneur! Back on Aug 8, we packed FICCI Auditorium from 10 AM onwards mixing Android Studio, Gemini AI & pitching.",
     actionHint: "Click poster to inspect",
   },
   {
@@ -243,7 +243,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: 1,
     exhibitIndex: 0,
     speakerLabel: "Geo · Stage & Mentors",
-    thought: "Right across here — live mentor sessions walking students through Jetpack Compose and system architecture on the whiteboard.",
+    thought: "Right across here are live mentor sessions walking students through Jetpack Compose and system architecture on the whiteboard.",
     actionHint: "Click wall frame for photos",
   },
   {
@@ -253,7 +253,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: -1,
     exhibitIndex: 0,
     speakerLabel: "Geo · Coding Aisles",
-    thought: "And look at the crowd energy — laptops out, Q&A mics passing row to row. Ready? Let's walk through the arch to Room 2!",
+    thought: "And look at the crowd energy: laptops out, Q&A mics passing row to row. Ready? Let's walk through the arch to Room 2!",
   },
   // ROOM 2: CHAMBER OF SECRETS (0.22 -> 0.35)
   {
@@ -263,7 +263,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: -1,
     exhibitIndex: 1,
     speakerLabel: "Room 02 · Chamber of Secrets",
-    thought: "Step into Room 2! On Feb 7, 2026 we turned UEM Kolkata into a real cipher trail — QR clues, riddles, and squads racing to unlock the vault.",
+    thought: "Step into Room 2! On Feb 7, 2026 we turned UEM Kolkata into a real cipher trail with QR clues, riddles, and squads racing to unlock the vault.",
     actionHint: "Click poster to inspect",
   },
   {
@@ -273,7 +273,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: 1,
     exhibitIndex: 1,
     speakerLabel: "Geo · Campus Trail",
-    thought: "Here on the wall — teams decoding clues together and discussing strategy right inside the hall!",
+    thought: "Here on the wall: teams decoding clues together and discussing strategy right inside the hall!",
     actionHint: "Click frame to zoom",
   },
   {
@@ -293,7 +293,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: -1,
     exhibitIndex: 2,
     speakerLabel: "Room 03 · Game Night",
-    thought: "Welcome to Room 3 — Game Night! From April 28th to 30th, teams battled across 6 stages: Start, Build, Debug, Strategy, Execute & Victory!",
+    thought: "Welcome to Room 3: Game Night! From April 28th to 30th, teams battled across 6 stages: Start, Build, Debug, Strategy, Execute & Victory!",
     actionHint: "Click poster to inspect",
   },
   {
@@ -303,7 +303,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: 1,
     exhibitIndex: 2,
     speakerLabel: "Geo · Student Games",
-    thought: "Look at these real student builds — Darshan's 'Gridlock Protocol' and Soumyajit's 'Ladderpunk 2099' reimagined Snake & Ladder!",
+    thought: "Look at these real student builds: Darshan's 'Gridlock Protocol' and Soumyajit's 'Ladderpunk 2099' reimagined Snake & Ladder!",
     actionHint: "Click screens to explore",
   },
   {
@@ -323,7 +323,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: -1,
     exhibitIndex: 3,
     speakerLabel: "Room 04 · Coding Ninja",
-    thought: "Quiet focus in Room 4 — Coding Ninja! Oct 19, 2025 inside Lab 4: one electric 8 PM to 9 PM HackerRank sprint.",
+    thought: "Quiet focus in Room 4: Coding Ninja! Oct 19, 2025 inside Lab 4: one electric 8 PM to 9 PM HackerRank sprint.",
     actionHint: "Click poster to inspect",
   },
   {
@@ -333,7 +333,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: 1,
     exhibitIndex: 3,
     speakerLabel: "Geo · Logic Clash",
-    thought: "1st through 3rd year students raced the clock — Think, Code, Conquer — climbing the live leaderboard right up to the buzzer!",
+    thought: "1st through 3rd year students raced the clock (Think, Code, Conquer), climbing the live leaderboard right up to the buzzer!",
   },
   // ROOM 5: UNTOLD PERCEPTION (0.64 -> 0.77)
   {
@@ -343,7 +343,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: -1,
     exhibitIndex: 4,
     speakerLabel: "Room 05 · Untold Perception",
-    thought: "Slow down as we enter Room 5 — Untold Perception. Running Sept 26 to Oct 4 inside Creative Hall, this room framed pure visual emotion.",
+    thought: "Slow down as we enter Room 5: Untold Perception. Running Sept 26 to Oct 4 inside Creative Hall, this room framed pure visual emotion.",
     actionHint: "Click poster to inspect",
   },
   {
@@ -353,7 +353,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: 1,
     exhibitIndex: 4,
     speakerLabel: "Geo · Six Senses",
-    thought: "Our theme was 'Visualisation of the Six Senses' — turning sight, sound, touch, and intuition into timeless frames before Oct 11 results!",
+    thought: "Our theme was 'Visualisation of the Six Senses': turning sight, sound, touch, and intuition into timeless frames before Oct 11 results!",
   },
   // ROOM 6: MYSTICANVAS (0.78 -> 0.91)
   {
@@ -363,7 +363,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: -1,
     exhibitIndex: 5,
     speakerLabel: "Room 06 · MystiCanvas",
-    thought: "Our final event room — MystiCanvas! On Sept 24, 2025, student designers fused tech creativity with bold digital flyers.",
+    thought: "Our final event room: MystiCanvas! On Sept 24, 2025, student designers fused tech creativity with bold digital flyers.",
     actionHint: "Click poster to inspect",
   },
   {
@@ -373,7 +373,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     wallSide: 1,
     exhibitIndex: 5,
     speakerLabel: "Geo · Student Flyers",
-    thought: "Check out these real submitted flyers on the wall — Anweeksha & Anwesha blending Durga iconography with AI & neural circuits!",
+    thought: "Check out these real submitted flyers on the wall: Anweeksha & Anwesha blending Durga iconography with AI & neural circuits!",
     actionHint: "Click flyers to zoom",
   },
   {
@@ -385,7 +385,7 @@ export const HOUSE_STOPS: RoomStoryStop[] = [
     speakerLabel: "Geo · Design Finale",
     thought: "And Saudamini & Sayanjit's cyber-illustrated works right here! One last step ahead brings us to our Archive Finale.",
   },
-  // ARCHIVE FINALE (0.89..1.00 — CRT zoom-through into #team)
+  // ARCHIVE FINALE (0.89..1.00, CRT zoom-through into #team)
   {
     id: "archive",
     t: 0.90,

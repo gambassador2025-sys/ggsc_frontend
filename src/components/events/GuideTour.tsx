@@ -208,7 +208,7 @@ export default function GuideTour({ initialRoom = 0, onError = () => {} }: Props
             <h2 className="mt-3 text-[clamp(2.2rem,7vw,5rem)] uppercase leading-[1.02] tracking-wide text-[#FCFBF9]">Welcome to the GGSC House</h2>
             <div className="mx-auto my-5 h-px w-24 bg-[#c9a24a]" />
             <p className="mx-auto max-w-md text-sm leading-relaxed text-[#FCFBF9]/85 sm:text-base">
-              {EVENTS.length} rooms, one event in each. {GUIDE} will walk you through them — scroll to explore or move your cursor to look around.
+              {EVENTS.length} rooms, one event in each. {GUIDE} will walk you through them. Scroll to explore or move your cursor to look around.
             </p>
             <div className="mt-7 flex flex-col items-center gap-3">
               <p className="animate-pulse font-mono text-[10px] uppercase tracking-[0.3em] text-[#f1dca4]/85">Scroll ↓</p>
@@ -351,7 +351,7 @@ export default function GuideTour({ initialRoom = 0, onError = () => {} }: Props
 
             {!inspectedEvent && inspected.kind === "photo" && (
               <p className="text-xs sm:text-sm leading-relaxed text-[#0a1623]/80">
-                Captured on stage with our UEM Kolkata leads, speakers, and student builders — wrapping up six chapters of workshops, quests, game nights, and design.
+                Captured on stage with our UEM Kolkata leads, speakers, and student builders, wrapping up six chapters of workshops, quests, game nights, and design.
               </p>
             )}
 

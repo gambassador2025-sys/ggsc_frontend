@@ -367,7 +367,7 @@ export default function Gallery() {
                     transition={{ duration: 0.72, delay: cell.flowOrder * 0.075, ease: [0.16, 1, 0.3, 1] }}
                     style={{ transformStyle: "preserve-3d", backfaceVisibility: "hidden" }}
                     className="group relative aspect-square -ml-px -mt-px cursor-pointer overflow-hidden border border-[#0A1623]/25 bg-[#FAF8F5] text-left focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-[#213960]"
-                    aria-label={`${cell.item.title} — ${cell.item.eventLabel}`}
+                    aria-label={`${cell.item.title} - ${cell.item.eventLabel}`}
                   >
                     <img
                       src={cell.item.src}

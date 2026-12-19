@@ -1,26 +1,33 @@
-import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import { User, Mail, MessageSquare, MapPin, ExternalLink } from "lucide-react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 
 import ggscLogo from "../assets/icons/GGSC.webp";
 import iemLogo from "../assets/icons/IEM.webp";
 import uemLogo from "../assets/icons/UEM.webp";
 
 /* ------------------------------------------------------------------ */
-/*  CONFIG – edit these, nothing else needs touching                   */
+/*  CONFIG - edit these, nothing else needs touching                   */
 /* ------------------------------------------------------------------ */
 const env = import.meta.env;
 
 const FORMSPREE_ID: string = env.VITE_FORMSPREE_ID ?? "";
-const MAPS_KEY: string = env.VITE_GOOGLE_MAPS_API_KEY ?? "";
 
-// Search text Google resolves to the campus listing. Confirm it on Google Maps
-// and, for an exact pin, swap in the place_id (see notes).
-const MAP_QUERY = "University of Engineering and Management, Kolkata";
-const MAPS_LINK = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(MAP_QUERY)}`;
+// Exact UEM Kolkata coordinates & Google Maps directions link.
+const UEMK_COORDS: [number, number] = [22.5599202, 88.4899014];
+const MAPS_LINK =
+  "https://maps.google.com/?q=University+of+Engineering+%26+Management+UEM+Kolkata";
 
 const CONTACT = {
-  location: ["UEMK Campus,", "Kolkata, West Bengal"],
+  location: ["UEMK Campus, Kolkata, West Bengal"],
   email: "ggscuemk@gmail.com", // taken from your existing contact.tsx; mockup said ggsc@uem.edu.in
 };
 
@@ -75,8 +82,10 @@ const CURSOR_TEXT =
       `<path d='${IBEAM_PATH}' fill='none' stroke='${CURSOR_FILL}' stroke-width='1.4' stroke-linecap='round'/>`,
   ) + " 16 16, text";
 const CURSOR_CSS =
-  `#contact, #contact * { cursor: ${CURSOR_ARROW} !important; }` +
-  `#contact input, #contact textarea { cursor: ${CURSOR_TEXT} !important; }`;
+  `@media (hover: hover) and (pointer: fine) and (min-width: 768px) {` +
+  `#contact [data-contact-card], #contact [data-contact-card] * { cursor: ${CURSOR_ARROW} !important; }` +
+  `#contact [data-contact-card] input, #contact [data-contact-card] textarea { cursor: ${CURSOR_TEXT} !important; }` +
+  `}`;
 
 /* ------------------------------------------------------------------ */
 /*  Decorative pieces                                                  */
@@ -366,20 +375,76 @@ function ContactForm() {
 /* ------------------------------------------------------------------ */
 /*  Map + info + socials                                               */
 /* ------------------------------------------------------------------ */
+const LEAFLET_CSS =
+  `.uemk-leaflet.leaflet-container{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#e8ecef;}` +
+  `.uemk-leaflet .leaflet-control-zoom{border:1px solid rgba(11,31,89,0.22)!important;border-radius:8px!important;overflow:hidden;box-shadow:0 2px 8px rgba(7,23,70,0.18)!important;}` +
+  `.uemk-leaflet .leaflet-control-zoom a{width:28px!important;height:28px!important;line-height:28px!important;font-size:16px!important;color:#0b1f59!important;background:rgba(255,255,255,0.95)!important;font-family:system-ui,sans-serif!important;}` +
+  `.uemk-leaflet .leaflet-control-zoom a:hover{background:#f5f2eb!important;}` +
+  `.uemk-leaflet .leaflet-control-attribution{font-size:9px!important;line-height:1.25!important;background:rgba(255,255,255,0.82)!important;color:#334155!important;padding:2px 6px!important;border-top-left-radius:6px;font-family:system-ui,sans-serif!important;}` +
+  `.uemk-leaflet .leaflet-control-attribution a{color:#0b1f59!important;font-family:system-ui,sans-serif!important;}` +
+  `.uemk-leaflet .leaflet-popup-content-wrapper{border-radius:10px;font-family:system-ui,sans-serif!important;}` +
+  `.uemk-leaflet .leaflet-popup-content{margin:10px 12px;font-family:system-ui,sans-serif!important;}` +
+  `.uemk-leaflet .leaflet-popup-content *{font-family:system-ui,sans-serif!important;}` +
+  `.uemk-leaflet .leaflet-marker-icon{background:transparent;border:0;}`;
+
+const PIN_ICON = L.divIcon({
+  className: "uemk-map-pin",
+  html: `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40" style="display:block;filter:drop-shadow(0 3px 5px rgba(7,23,70,0.45))"><path d="M16 1C8.27 1 2 7.27 2 15c0 10.5 14 23.5 14 23.5S30 25.5 30 15C30 7.27 23.73 1 16 1z" fill="#EA4335" stroke="#FFFFFF" stroke-width="2"/><circle cx="16" cy="14.5" r="5.5" fill="#FFFFFF"/></svg>`,
+  iconSize: [32, 40],
+  iconAnchor: [16, 38],
+  popupAnchor: [0, -34],
+});
+
 function CampusMap() {
-  // With a key: official Maps Embed API. Without: Google's keyless embed, so the map still works in dev.
-  const src = MAPS_KEY
-    ? `https://www.google.com/maps/embed/v1/place?key=${MAPS_KEY}&q=${encodeURIComponent(MAP_QUERY)}&maptype=satellite`
-    : `https://www.google.com/maps?q=${encodeURIComponent(MAP_QUERY)}&output=embed`;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const map = L.map(el, {
+      center: UEMK_COORDS,
+      zoom: 16,
+      zoomControl: true,
+      scrollWheelZoom: false,
+      attributionControl: true,
+    });
+
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors',
+      maxZoom: 19,
+    }).addTo(map);
+
+    const marker = L.marker(UEMK_COORDS, { icon: PIN_ICON }).addTo(map);
+    marker.bindPopup(
+      `<div style="line-height:1.35;color:#0A1623;min-width:170px">` +
+        `<strong style="font-size:13px;display:block">UEM Kolkata</strong>` +
+        `<span style="font-size:11px;color:#475569;display:block;margin-top:2px">Action Area III, New Town, Kolkata</span>` +
+        `<a href="${MAPS_LINK}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:#0B1F59;text-decoration:underline">Open in Google Maps ↗</a>` +
+        `</div>`,
+    );
+
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    ro.observe(el);
+
+    const timer = window.setTimeout(() => map.invalidateSize(), 150);
+
+    return () => {
+      window.clearTimeout(timer);
+      ro.disconnect();
+      map.remove();
+    };
+  }, []);
+
   return (
-    <div className="relative h-44 overflow-hidden rounded-xl border border-[rgba(216,209,198,0.5)] sm:h-48 lg:h-[clamp(110px,20vh,200px)] lg:flex-none">
-      <iframe
-        title="Map showing the University of Engineering & Management, Kolkata"
-        src={src}
-        className="absolute inset-0 h-full w-full border-0"
-        loading="lazy"
-        allowFullScreen
-        referrerPolicy="no-referrer-when-downgrade"
+    <div className="relative z-10 isolate w-full shrink-0 h-44 overflow-hidden rounded-xl border border-[rgba(216,209,198,0.5)] bg-[#e8ecef] pointer-events-auto sm:h-48 lg:h-[clamp(110px,20vh,200px)]">
+      <div
+        ref={containerRef}
+        className="uemk-leaflet h-full w-full"
+        aria-label="Interactive map showing the University of Engineering & Management, Kolkata"
       />
     </div>
   );
@@ -393,8 +458,13 @@ function InfoGroup({ icon, lines }: { icon: ReactNode; lines: string[] }) {
     >
       <span className="shrink-0">{icon}</span>
       <div className="break-words min-w-0">
-        {lines.map((l) => (
-          <div key={l}>{l}</div>
+        {lines.map((l, i) => (
+          <span
+            key={l}
+            className={`inline md:block ${i < lines.length - 1 ? "mr-1 md:mr-0" : ""}`}
+          >
+            {l}
+          </span>
         ))}
       </div>
     </div>
@@ -444,7 +514,7 @@ export default function Contact() {
           className="relative z-30 -mt-14 sm:-mt-20 lg:-mt-28 flex flex-col w-full min-h-[80vh] overflow-hidden px-3 sm:px-6 pt-0 pb-12 sm:pb-16 lg:pb-20 text-[#F5F2EB]"
         >
           {/* Loads the font from inside this file, so index.html stays untouched */}
-          <style>{`@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap');${CURSOR_CSS}`}</style>
+          <style>{`@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&display=swap');${CURSOR_CSS}${LEAFLET_CSS}`}</style>
 
           {/* ---------- background decorations ---------- */}
           <div
@@ -494,22 +564,22 @@ export default function Contact() {
           </div>
 
           {/* ---------- top corner logos ---------- */}
-          <div className="relative z-10 flex items-center justify-between w-full">
+          <div className="relative z-10 flex items-center justify-between w-full pt-14 sm:pt-0">
             <img
               src={ggscLogo}
               alt="GGSC logo"
               loading="lazy"
               decoding="async"
-              className="h-12 w-auto sm:h-14"
+              className="h-14 w-auto sm:h-20 md:h-[5.5rem]"
               draggable={false}
             />
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-4">
               <img
                 src={iemLogo}
                 alt="IEM logo"
                 loading="lazy"
                 decoding="async"
-                className="h-14 w-auto sm:h-16"
+                className="h-16 w-auto sm:h-[5.5rem] md:h-24"
                 draggable={false}
               />
               <img
@@ -517,14 +587,14 @@ export default function Contact() {
                 alt="UEM logo"
                 loading="lazy"
                 decoding="async"
-                className="h-14 w-auto sm:h-16"
+                className="h-16 w-auto sm:h-[5.5rem] md:h-24"
                 draggable={false}
               />
             </div>
           </div>
 
           {/* ---------- content ---------- */}
-          <div className="relative z-10 mx-auto -mt-4 sm:-mt-6 flex w-full max-w-6xl flex-1 flex-col justify-center">
+          <div className="relative z-10 mx-auto mt-5 sm:-mt-6 flex w-full max-w-6xl flex-1 flex-col justify-center">
             <motion.header
               className="relative text-center"
               variants={{
@@ -556,10 +626,11 @@ export default function Contact() {
               </div>
             </motion.header>
 
-            <div className="mt-5 lg:mt-[2.5vh] mx-auto w-full max-w-6xl grid grid-cols-[minmax(0,1fr)] gap-8 lg:gap-16 lg:grid-cols-[0.85fr_1.15fr] items-stretch">
+            <div className="mt-8 sm:mt-5 lg:mt-[2.5vh] mx-auto w-full max-w-6xl grid grid-cols-[minmax(0,1fr)] gap-8 lg:gap-16 lg:grid-cols-[0.85fr_1.15fr] items-stretch">
               {/* left card */}
               <motion.div
                 {...card(0)}
+                data-contact-card=""
                 className="flex min-w-0 flex-col rounded-2xl p-4 sm:p-5 lg:p-[clamp(0.85rem,2vh,1.4rem)]"
                 style={glass}
               >
@@ -582,6 +653,7 @@ export default function Contact() {
               {/* right card */}
               <motion.div
                 {...card(1)}
+                data-contact-card=""
                 className="flex min-w-0 flex-col rounded-2xl p-4 sm:p-5 lg:p-[clamp(0.85rem,2vh,1.4rem)]"
                 style={glass}
               >
@@ -612,7 +684,7 @@ export default function Contact() {
                     lines={CONTACT.location}
                   />
                   <span
-                    className="hidden xl:block h-8 w-px bg-[#D8D1C6]/70"
+                    className="hidden xl:block h-5 w-px bg-[#D8D1C6]/70"
                     aria-hidden="true"
                   />
                   <InfoGroup
