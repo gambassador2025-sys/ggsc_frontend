@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import ggscLogo from "../assets/icons/GGSC.png";
+import ggscLogo from "../assets/icons/GGSC.webp";
 
 export default function Footer() {
   const navigate = useNavigate();
@@ -111,6 +111,8 @@ export default function Footer() {
               <img
                 src={ggscLogo}
                 alt="GGSC UEMK Logo"
+                loading="lazy"
+                decoding="async"
                 className="w-11 h-11 object-contain"
               />
               <div>

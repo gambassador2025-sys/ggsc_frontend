@@ -1,64 +1,114 @@
-import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import SplitType from "split-type";
-import aboutDesign from "../assets/section_divider/About_design.png";
-import ggscLogo from "../assets/icons/GGSC.png";
-import aboutEventDivider from "../assets/section_divider/About_Event_section_divider_pc.png";
+import { Fragment, useEffect, useMemo, useRef } from "react";
+import { useMotionValueEvent, useReducedMotion, useScroll } from "framer-motion";
+import aboutDesign from "../assets/section_divider/About_design.webp";
+import ggscLogo from "../assets/icons/GGSC.webp";
+import aboutEventDivider from "../assets/section_divider/About_Event_section_divider_pc.webp";
 
-gsap.registerPlugin(ScrollTrigger);
+const HEADING_TEXT = "The next generation of AI builders starts here.";
+const PARAGRAPH_TEXT =
+  "GGSC is the official Google Gemini Student Community at UEM Kolkata — part of the Google Student Ambassador Program. We unite students across engineering, design, and research into a unified AI-learning community.";
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+function useScrubbedChars(
+  ref: React.RefObject<HTMLElement | null>,
+  offset: ["start 85%" | "start 80%", "start 55%" | "start 40%"],
+  mode: "heading" | "paragraph",
+  reduceMotion: boolean
+) {
+  const charRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const { scrollYProgress } = useScroll({ target: ref, offset });
+
+  const applyProgress = (progress: number) => {
+    const els = charRefs.current;
+    const total = els.length;
+    if (!total) return;
+
+    const span = mode === "heading" ? 0.35 : 0.3;
+    const denom = Math.max(1, total - 1);
+
+    for (let i = 0; i < total; i++) {
+      const el = els[i];
+      if (!el) continue;
+      if (reduceMotion) {
+        el.style.opacity = "1";
+        if (mode === "heading") el.style.transform = "translate3d(0, 0px, 0)";
+        continue;
+      }
+      const start = (i / denom) * (1 - span);
+      const t = clamp01((progress - start) / span);
+      if (mode === "heading") {
+        const eased = 1 - (1 - t) * (1 - t);
+        el.style.opacity = eased.toFixed(3);
+        el.style.transform = `translate3d(0, ${((1 - eased) * 25).toFixed(2)}px, 0)`;
+      } else {
+        el.style.opacity = (0.15 + 0.85 * t).toFixed(3);
+      }
+    }
+  };
+
+  useEffect(() => {
+    applyProgress(scrollYProgress.get());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduceMotion]);
+
+  useMotionValueEvent(scrollYProgress, "change", applyProgress);
+
+  return charRefs;
+}
+
+function SplitWords({
+  text,
+  charRefs,
+  initialOpacity,
+  initialY,
+}: {
+  text: string;
+  charRefs: React.MutableRefObject<Array<HTMLSpanElement | null>>;
+  initialOpacity: number;
+  initialY?: number;
+}) {
+  const words = useMemo(() => text.split(" "), [text]);
+  let charIndex = 0;
+
+  return (
+    <>
+      {words.map((word, wIdx) => (
+        <Fragment key={wIdx}>
+          <span className="word">
+            {Array.from(word).map((ch) => {
+              const idx = charIndex++;
+              return (
+                <span
+                  key={idx}
+                  ref={(el) => {
+                    charRefs.current[idx] = el;
+                  }}
+                  className="char"
+                  style={{
+                    opacity: initialOpacity,
+                    transform: initialY ? `translate3d(0, ${initialY}px, 0)` : undefined,
+                  }}
+                >
+                  {ch}
+                </span>
+              );
+            })}
+          </span>
+          {wIdx < words.length - 1 ? " " : null}
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 export default function About() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const paragraphRef = useRef<HTMLParagraphElement>(null);
+  const reduceMotion = !!useReducedMotion();
 
-  useEffect(() => {
-    if (!headingRef.current || !paragraphRef.current) return;
-
-    const splitHeading = new SplitType(headingRef.current, { types: "words,chars" });
-    const splitParagraph = new SplitType(paragraphRef.current, { types: "words,chars" });
-
-    const ctx = gsap.context(() => {
-      if (splitHeading.chars) {
-        gsap.from(splitHeading.chars, {
-          opacity: 0,
-          y: 25,
-          stagger: 0.05,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: headingRef.current,
-            start: "top 85%",
-            end: "top 55%",
-            scrub: true,
-          },
-        });
-      }
-
-      if (splitParagraph.chars) {
-        gsap.fromTo(
-          splitParagraph.chars,
-          { opacity: 0.15 },
-          {
-            opacity: 1,
-            stagger: 0.02,
-            ease: "none",
-            scrollTrigger: {
-              trigger: paragraphRef.current,
-              start: "top 80%",
-              end: "top 40%",
-              scrub: true,
-            },
-          }
-        );
-      }
-    });
-
-    return () => {
-      ctx.revert();
-      splitHeading.revert();
-      splitParagraph.revert();
-    };
-  }, []);
+  const headingChars = useScrubbedChars(headingRef, ["start 85%", "start 55%"], "heading", reduceMotion);
+  const paragraphChars = useScrubbedChars(paragraphRef, ["start 80%", "start 40%"], "paragraph", reduceMotion);
 
   return (
     <section
@@ -123,21 +173,34 @@ export default function About() {
         <img
           src={aboutDesign}
           alt="Ornamental Flourish"
+          loading="lazy"
+          decoding="async"
           className="w-64 sm:w-80 md:w-[400px] lg:w-[460px] h-auto opacity-100 mb-1 sm:mb-2 select-none pointer-events-none drop-shadow-xs"
         />
 
         <h2
           ref={headingRef}
+          aria-label={HEADING_TEXT}
           className="hero-heading text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-royal-dark -mt-3 sm:-mt-5 md:-mt-6 mb-4"
         >
-          The next generation of AI builders starts here.
+          <SplitWords
+            text={HEADING_TEXT}
+            charRefs={headingChars}
+            initialOpacity={reduceMotion ? 1 : 0}
+            initialY={reduceMotion ? 0 : 25}
+          />
         </h2>
 
         <p
           ref={paragraphRef}
+          aria-label={PARAGRAPH_TEXT}
           className="hero-description max-w-3xl text-base sm:text-lg md:text-xl text-royal-dark/85 leading-relaxed font-light mx-auto"
         >
-          GGSC is the official Google Gemini Student Community at UEM Kolkata — part of the Google Student Ambassador Program. We unite students across engineering, design, and research into a unified AI-learning community.
+          <SplitWords
+            text={PARAGRAPH_TEXT}
+            charRefs={paragraphChars}
+            initialOpacity={reduceMotion ? 1 : 0.15}
+          />
         </p>
       </div>
 
@@ -154,6 +217,8 @@ export default function About() {
           <img
             src={ggscLogo}
             alt="GGSC Logo"
+            loading="lazy"
+            decoding="async"
             className="w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow-sm select-none pointer-events-none"
           />
         </div>
@@ -198,10 +263,12 @@ export default function About() {
       </div>
 
       {/* Section Divider between About and Events */}
-      <div className="w-full relative z-20 select-none pointer-events-none -mt-6 sm:-mt-10 md:-mt-16 overflow-hidden">
+      <div className="w-full relative z-20 select-none pointer-events-none -mt-6 sm:-mt-10 md:-mt-16 -mb-10 sm:-mb-16 md:-mb-24 translate-y-2 sm:translate-y-3 md:translate-y-4 overflow-hidden">
         <img
           src={aboutEventDivider}
           alt="About to Events Section Divider"
+          loading="lazy"
+          decoding="async"
           className="w-full h-auto object-cover object-bottom"
         />
       </div>

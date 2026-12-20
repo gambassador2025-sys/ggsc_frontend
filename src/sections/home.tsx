@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import homeAboutDivider from "../assets/section_divider/Home_About_section_divider-pc.png";
+import homeAboutDivider from "../assets/section_divider/Home_About_section_divider-pc.webp";
 
 export default function Home() {
   const navigate = useNavigate();
@@ -73,6 +73,8 @@ export default function Home() {
         <img
           src={homeAboutDivider}
           alt="Home to About Section Divider"
+          decoding="async"
+          fetchPriority="high"
           className="w-full h-auto object-cover object-bottom"
         />
       </div>

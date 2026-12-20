@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 export default function Scrollbar() {
-  const [scrollProgress, setScrollProgress] = useState(0)
+  const barRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    let animationFrameId: number
+    let animationFrameId = 0
 
     const updateScroll = () => {
+      animationFrameId = 0
+      const el = barRef.current
+      if (!el) return
       const totalHeight = document.documentElement.scrollHeight - window.innerHeight
-      if (totalHeight > 0) {
-        const currentScroll = window.scrollY
-        const progress = Math.min(Math.max(currentScroll / totalHeight, 0), 1)
-        setScrollProgress(progress)
-      }
+      const progress = totalHeight > 0 ? Math.min(Math.max(window.scrollY / totalHeight, 0), 1) : 0
+      el.style.transform = `scaleX(${progress.toFixed(4)})`
     }
 
     const handleScroll = () => {
-      cancelAnimationFrame(animationFrameId)
+      if (animationFrameId) return
       animationFrameId = requestAnimationFrame(updateScroll)
     }
 
@@ -25,7 +25,7 @@ export default function Scrollbar() {
     updateScroll()
 
     return () => {
-      cancelAnimationFrame(animationFrameId)
+      if (animationFrameId) cancelAnimationFrame(animationFrameId)
       window.removeEventListener('scroll', handleScroll)
       window.removeEventListener('resize', handleScroll)
     }
@@ -33,8 +33,9 @@ export default function Scrollbar() {
 
   return (
     <div
-      className="fixed top-0 left-0 right-0 h-[3px] z-50 bg-gradient-to-r from-royal-navy via-royal to-royal-accent origin-left pointer-events-none transition-transform duration-75 ease-out"
-      style={{ transform: `scaleX(${scrollProgress})` }}
+      ref={barRef}
+      className="fixed top-0 left-0 right-0 h-[3px] z-50 bg-gradient-to-r from-royal-navy via-royal to-royal-accent origin-left pointer-events-none will-change-transform"
+      style={{ transform: 'scaleX(0)' }}
       aria-hidden="true"
     />
   )
