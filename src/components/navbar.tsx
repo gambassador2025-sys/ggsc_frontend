@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import ggscLogo from "../assets/icons/GGSC.webp";
 
 export default function Navbar() {
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -52,10 +53,14 @@ export default function Navbar() {
       <a
         href="/"
         onClick={(e) => handleNavClick(e, "/")}
-        className="absolute top-5 left-5 sm:top-7 sm:left-8 z-30 font-black text-2xl tracking-wider select-none hover:opacity-80 transition cursor-pointer text-white drop-shadow-sm"
+        className="absolute top-5 left-5 sm:top-7 sm:left-8 z-30 select-none hover:opacity-80 transition cursor-pointer drop-shadow-sm"
         aria-label="Home"
       >
-        GGSC
+        <img
+          src={ggscLogo}
+          alt="GGSC"
+          className="h-9 sm:h-11 w-auto object-contain"
+        />
       </a>
 
       {/* 

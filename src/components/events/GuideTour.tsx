@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import MuseumErrorBoundary from "./MuseumErrorBoundary";
 import { smoothScroll } from "../smoothScroll";
 import { COMMUNITY_MOMENT, MUSEUM_EXHIBITS } from "./museumExhibits";
@@ -27,9 +28,11 @@ const ROOM_START: number[] = (() => {
 interface Props {
   initialRoom?: number;
   onError?: () => void;
+  onExit?: () => void;
 }
 
-export default function GuideTour({ initialRoom = 0, onError = () => {} }: Props) {
+export default function GuideTour({ initialRoom = 0, onError = () => {}, onExit }: Props) {
+  const navigate = useNavigate();
   const wrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -63,9 +66,13 @@ export default function GuideTour({ initialRoom = 0, onError = () => {} }: Props
 
   const skipAllEvents = useCallback(() => {
     setInspected(null);
+    if (onExit) {
+      onExit();
+      return;
+    }
     const team = document.getElementById("team");
     if (team) smoothScroll(team);
-  }, []);
+  }, [onExit]);
 
   // Coming from the archive grid: start in that room
   useEffect(() => {
@@ -132,9 +139,17 @@ export default function GuideTour({ initialRoom = 0, onError = () => {} }: Props
     };
   }, []);
 
-  const handlePick = useCallback((e: PickEvent) => {
-    if (e.kind !== "terminal") setInspected(e);
-  }, []);
+  const handlePick = useCallback(
+    (e: PickEvent) => {
+      if (e.kind === "terminal") {
+        onExit?.();
+        navigate("/gallery");
+        return;
+      }
+      setInspected(e);
+    },
+    [navigate, onExit]
+  );
 
   const handleColor = useCallback((room: number, hex: string) => {
     setColors((c) => {
@@ -240,14 +255,14 @@ export default function GuideTour({ initialRoom = 0, onError = () => {} }: Props
           </span>
         </div>
 
-        {/* Top-right Skip All Events control (cleared cleanly left of navbar trigger) */}
+        {/* Top-right Exit / Skip control (cleared cleanly left of navbar trigger) */}
         <div className="absolute right-14 top-3 z-30 flex items-center gap-2 sm:right-20 sm:top-5">
           <button
             type="button"
             onClick={skipAllEvents}
             className="cursor-pointer rounded-full border border-[#c9a24a]/55 bg-[#0a1222]/85 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#f1dca4] backdrop-blur-md transition-colors hover:bg-[#FCFBF9] hover:text-[#0a1222]"
           >
-            Skip Events ↓
+            {onExit ? "Exit Tour ×" : "Skip Events ↓"}
           </button>
         </div>
 

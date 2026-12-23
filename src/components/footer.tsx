@@ -2,6 +2,7 @@ import { useRef, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 import ggscLogo from "../assets/icons/GGSC.webp";
+import FooterMascot from "./FooterMascot";
 
 const FOOTER_STARS = [
   { t: "10%", l: "6%", s: 16, d: 3.1 },
@@ -219,10 +220,10 @@ export default function Footer() {
           </h2>
         </div>
 
-        {/* Main Footer Info Grid (below GGSC UEMK) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-10 lg:gap-16 pb-12 sm:pb-20 pt-4 sm:pt-8">
-          {/* Brand Section (Spans 6 cols on md+) */}
-          <div className="sm:col-span-2 md:col-span-6 flex flex-col items-start text-left">
+        {/* Main Footer Info Grid: Left (About), Middle (Waving Mascot), Right (Navigation & Socials) */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12 items-center pb-12 sm:pb-16 pt-4 sm:pt-8">
+          {/* Left: Brand & About Section */}
+          <div className="md:col-span-4 flex flex-col items-start text-left">
             <div className="flex items-center gap-3.5 mb-5">
               <img
                 src={ggscLogo}
@@ -248,58 +249,66 @@ export default function Footer() {
             </span>
           </div>
 
-          {/* Quick Navigation (Spans 3 cols on md+) */}
-          <div className="md:col-span-3 flex flex-col items-start text-left">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-[#D8D1C6] mb-4">
-              Navigation
-            </h4>
-            <ul className="space-y-2 text-sm text-left">
-              {navLinks.map((link) => (
-                <li key={link.name}>
-                  <a
-                    href={link.path}
-                    onClick={(e) => handleLinkClick(e, link.path)}
-                    className="text-[#F5F2EB]/75 hover:text-white hover:translate-x-0.5 inline-block transition-all duration-150 cursor-pointer"
-                  >
-                    {link.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
+          {/* Middle on desktop, bottom on mobile: Waving GGSC Mascot */}
+          <div className="order-3 md:order-2 md:col-span-4 flex flex-col items-center justify-center">
+            <FooterMascot active={active} />
           </div>
 
-          {/* Connect & Social Squircles (Spans 3 cols on md+) */}
-          <div className="md:col-span-3 flex flex-col items-start text-left">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-[#D8D1C6] mb-4">
-              Socials
-            </h4>
-
-            <div className="flex flex-wrap justify-start items-center gap-3 mb-6">
-              {socialLinks.map((social) => (
-                <a
-                  key={social.name}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.name}
-                  title={social.name}
-                  className={`w-11 h-11 rounded-2xl bg-[rgba(245,242,235,0.08)] border border-[rgba(245,242,235,0.28)] backdrop-blur-md flex items-center justify-center text-[#F5F2EB]/85 hover:bg-[rgba(245,242,235,0.16)] hover:scale-105 active:scale-95 transition-all duration-200 shadow-[0_8px_20px_rgba(7,23,70,0.4)] ${social.hoverBorder}`}
-                >
-                  {social.icon}
-                </a>
-              ))}
+          {/* Right on desktop, above mascot on mobile: Navigation & Socials */}
+          <div className="order-2 md:order-3 md:col-span-4 grid grid-cols-2 gap-8 items-start">
+            {/* Quick Navigation */}
+            <div className="flex flex-col items-start text-left">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-[#D8D1C6] mb-4">
+                Navigation
+              </h4>
+              <ul className="space-y-2 text-sm text-left">
+                {navLinks.map((link) => (
+                  <li key={link.name}>
+                    <a
+                      href={link.path}
+                      onClick={(e) => handleLinkClick(e, link.path)}
+                      className="text-[#F5F2EB]/75 hover:text-white hover:translate-x-0.5 inline-block transition-all duration-150 cursor-pointer"
+                    >
+                      {link.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            <div className="text-xs text-[#F5F2EB]/70 space-y-1">
-              <span className="block text-[#D8D1C6]/65 uppercase tracking-wider text-[10px] font-semibold">
-                Get in Touch
-              </span>
-              <a
-                href="mailto:ggscuemk@gmail.com"
-                className="text-sm font-medium text-[#F5F2EB] hover:text-white hover:underline block break-all"
-              >
-                ggscuemk@gmail.com
-              </a>
+            {/* Connect & Social Squircles */}
+            <div className="flex flex-col items-start text-left">
+              <h4 className="text-xs font-bold uppercase tracking-widest text-[#D8D1C6] mb-4">
+                Socials
+              </h4>
+
+              <div className="flex flex-wrap justify-start items-center gap-3 mb-6">
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.name}
+                    title={social.name}
+                    className={`w-11 h-11 rounded-2xl bg-[rgba(245,242,235,0.08)] border border-[rgba(245,242,235,0.28)] backdrop-blur-md flex items-center justify-center text-[#F5F2EB]/85 hover:bg-[rgba(245,242,235,0.16)] hover:scale-105 active:scale-95 transition-all duration-200 shadow-[0_8px_20px_rgba(7,23,70,0.4)] ${social.hoverBorder}`}
+                  >
+                    {social.icon}
+                  </a>
+                ))}
+              </div>
+
+              <div className="text-xs text-[#F5F2EB]/70 space-y-1">
+                <span className="block text-[#D8D1C6]/65 uppercase tracking-wider text-[10px] font-semibold">
+                  Get in Touch
+                </span>
+                <a
+                  href="mailto:ggscuemk@gmail.com"
+                  className="text-sm font-medium text-[#F5F2EB] hover:text-white hover:underline block break-all"
+                >
+                  ggscuemk@gmail.com
+                </a>
+              </div>
             </div>
           </div>
         </div>

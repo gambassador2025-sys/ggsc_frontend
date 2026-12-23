@@ -73,7 +73,7 @@ const ROW_2_EXE_REST: TeamMember[] = [
   },
 ];
 
-const ROW_3_LEADS: TeamMember[] = [
+const ROW_3_ADVISORS_FOUNDERS: TeamMember[] = [
   {
     id: "sattwik-singha-roy",
     name: "Sattwik Singha Roy",
@@ -84,10 +84,34 @@ const ROW_3_LEADS: TeamMember[] = [
     instagram: "https://www.instagram.com/lifeofsattu",
   },
   {
-    id: "webdev-lead-placeholder",
-    name: "To Be Announced",
-    designation: "Webdev Lead",
+    id: "ashna-islam",
+    name: "Ashna Islam",
+    designation: "Founder",
+    avatar: avatar1,
+    pendulumClass: "animate-pendulum-1",
+  },
+  {
+    id: "arnab-sarkar",
+    name: "Arnab Sarkar",
+    designation: "Co-Founder",
     avatar: avatar6,
+    pendulumClass: "animate-pendulum-2",
+  },
+];
+
+const ROW_4_LEADS: TeamMember[] = [
+  {
+    id: "diptodeep-biswas",
+    name: "Diptodeep Biswas",
+    designation: "Web Dev Lead",
+    avatar: avatar6,
+    pendulumClass: "animate-pendulum-0",
+  },
+  {
+    id: "tridibesh-sen",
+    name: "Tridibesh Sen",
+    designation: "Web Dev Co-Lead",
+    avatar: avatar4,
     pendulumClass: "animate-pendulum-1",
   },
   {
@@ -111,7 +135,7 @@ const ROW_3_LEADS: TeamMember[] = [
   },
 ];
 
-const ROW_4_LEADS: TeamMember[] = [
+const ROW_5_LEADS: TeamMember[] = [
   {
     id: "suvrojeet-paul",
     name: "Suvrojeet Paul",
@@ -507,10 +531,12 @@ export default function Team() {
     { prefix: "m1", nodes: buildMobilePair(ROW_1_EXE_TOP[0], ROW_1_EXE_TOP[1]) },
     { prefix: "m2", nodes: buildMobilePair(ROW_2_EXE_REST[0], ROW_2_EXE_REST[1]) },
     { prefix: "m3", nodes: [{ member: ROW_2_EXE_REST[2], nodeX: 140, nodeY: 40, stringLength: 84 }], single: true },
-    { prefix: "m4", nodes: buildMobilePair(ROW_3_LEADS[0], ROW_3_LEADS[1]) },
-    { prefix: "m5", nodes: buildMobilePair(ROW_3_LEADS[2], ROW_3_LEADS[3]) },
+    { prefix: "m4", nodes: buildMobilePair(ROW_3_ADVISORS_FOUNDERS[0], ROW_3_ADVISORS_FOUNDERS[1]) },
+    { prefix: "m5", nodes: [{ member: ROW_3_ADVISORS_FOUNDERS[2], nodeX: 140, nodeY: 40, stringLength: 84 }], single: true },
     { prefix: "m6", nodes: buildMobilePair(ROW_4_LEADS[0], ROW_4_LEADS[1]) },
     { prefix: "m7", nodes: buildMobilePair(ROW_4_LEADS[2], ROW_4_LEADS[3]) },
+    { prefix: "m8", nodes: buildMobilePair(ROW_5_LEADS[0], ROW_5_LEADS[1]) },
+    { prefix: "m9", nodes: buildMobilePair(ROW_5_LEADS[2], ROW_5_LEADS[3]) },
   ];
 
   return (
@@ -534,7 +560,7 @@ export default function Team() {
       </div>
 
       <div ref={containerRef} className="w-full max-w-6xl mx-auto flex items-center justify-center overflow-hidden my-auto py-2">
-        {/* Desktop: 4 rows (2, 3, 4, 4) */}
+        {/* Desktop: 5 rows (2, 3, 3, 4, 4) */}
         <div className="hidden md:flex flex-col items-center gap-6 sm:gap-8 w-full">
           <CableRowRig
             nodes={buildRow2Nodes(ROW_1_EXE_TOP)}
@@ -563,12 +589,12 @@ export default function Team() {
             onMouseLeave={() => setHoveredCard(null)}
           />
           <CableRowRig
-            nodes={buildRow4Nodes(ROW_3_LEADS)}
-            stageWidth={1040}
+            nodes={buildRow3Nodes(ROW_3_ADVISORS_FOUNDERS)}
+            stageWidth={880}
             stageHeight={495}
-            cablePath="M 20 32 Q 260 46 520 40 Q 780 46 1020 32"
+            cablePath="M 20 32 Q 230 46 440 42 Q 650 46 860 32"
             leftBracketX={20}
-            rightBracketX={1020}
+            rightBracketX={860}
             prefix="d3"
             scale={desktopScale}
             hoveredCard={hoveredCard}
@@ -583,6 +609,19 @@ export default function Team() {
             leftBracketX={20}
             rightBracketX={1020}
             prefix="d4"
+            scale={desktopScale}
+            hoveredCard={hoveredCard}
+            onMouseEnter={setHoveredCard}
+            onMouseLeave={() => setHoveredCard(null)}
+          />
+          <CableRowRig
+            nodes={buildRow4Nodes(ROW_5_LEADS)}
+            stageWidth={1040}
+            stageHeight={495}
+            cablePath="M 20 32 Q 260 46 520 40 Q 780 46 1020 32"
+            leftBracketX={20}
+            rightBracketX={1020}
+            prefix="d5"
             scale={desktopScale}
             hoveredCard={hoveredCard}
             onMouseEnter={setHoveredCard}

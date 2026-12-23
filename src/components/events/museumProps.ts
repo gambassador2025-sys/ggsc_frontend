@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { HALL, type MuseumExhibit } from "./museumExhibits";
+import communityPhoto from "../../assets/team/ggsc-team-monitor.webp";
 
 export const COLORS = {
   void: "#0a1222",
@@ -582,7 +583,7 @@ export function buildBell() {
 }
 
 // ---------- Retro CRT archive terminal on a console table ----------
-export function buildTerminal(photoCount: number, eventCount: number, archiveIndex: number) {
+export function buildTerminal(_photoCount: number, _eventCount: number, archiveIndex: number) {
   const group = new THREE.Group();
   const wood = lambert(COLORS.mahogany);
   const gold = lambert(COLORS.gold, { emissive: "#2b1f06" });
@@ -597,23 +598,41 @@ export function buildTerminal(photoCount: number, eventCount: number, archiveInd
   box(0.8, 0.7, 0.5, shadow, 0, 1.36, -0.6, group);
   box(0.5, 0.1, 0.5, shadow, 0, 0.92, -0.05, group);
 
-  const screenTex = canvasTexture(256, 192, (ctx, w, h) => {
+  const drawScreen = (ctx: CanvasRenderingContext2D, w: number, h: number, img?: HTMLImageElement) => {
     ctx.fillStyle = "#07101f";
     ctx.fillRect(0, 0, w, h);
-    ctx.font = "bold 20px monospace";
-    ctx.fillStyle = "#ffcf5a";
-    ctx.fillText("GGSC://ARCHIVE", 16, 34);
-    ctx.font = "16px monospace";
-    ctx.fillStyle = "#e7c27a";
-    ctx.fillText(`> ${eventCount} EXHIBITS`, 16, 72);
-    ctx.fillText(`> ${photoCount} PHOTOS`, 16, 98);
+    if (img && img.complete && img.naturalWidth > 0) {
+      const targetH = h - 32;
+      const scale = Math.max(w / img.naturalWidth, targetH / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (w - dw) / 2, (targetH - dh) / 2, dw, dh);
+    } else {
+      ctx.font = "bold 18px monospace";
+      ctx.fillStyle = "#ffcf5a";
+      ctx.fillText("GGSC://GALLERY", 16, 40);
+    }
+    ctx.fillStyle = "rgba(7, 16, 31, 0.88)";
+    ctx.fillRect(0, h - 32, w, 32);
+    ctx.font = "bold 13px monospace";
     ctx.fillStyle = "#7fb8ff";
-    ctx.fillText("> OPEN ARCHIVE_", 16, 140);
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.fillText("GGSC TEAM · OPEN GALLERY ↗", 14, h - 11);
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
     for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
-  });
+  };
+  const screenTex = canvasTexture(256, 192, (ctx, w, h) => drawScreen(ctx, w, h));
+  const teamImg = new Image();
+  teamImg.onload = () => {
+    const canvas = screenTex.image as HTMLCanvasElement;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      drawScreen(ctx, canvas.width, canvas.height, teamImg);
+      screenTex.needsUpdate = true;
+    }
+  };
+  teamImg.src = communityPhoto;
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.66), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
-  screen.position.set(0, 1.42, 0.375);
+  screen.position.set(0, 1.42, 0.385);
   screen.userData.index = archiveIndex;
   group.add(screen);
   const bezel = box(0.98, 0.78, 0.04, lambert("#bdb5a0"), 0, 1.42, 0.36, group);

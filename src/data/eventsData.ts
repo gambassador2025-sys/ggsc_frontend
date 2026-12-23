@@ -4,6 +4,12 @@ import gameNightPoster from "../assets/events/posters/game-night.webp";
 import codingNinjaPoster from "../assets/events/posters/coding-ninja.webp";
 import untoldPerceptionPoster from "../assets/events/posters/untold-perception.jpeg";
 import mysticanvasPoster from "../assets/events/posters/mysticanvas.webp";
+import cydropreneurFramed from "../assets/events/framed/cydropreneur.png";
+import chamberFramed from "../assets/events/framed/chamber-of-secrets.png";
+import gameNightFramed from "../assets/events/framed/game-night.png";
+import codingNinjaFramed from "../assets/events/framed/coding-ninja.png";
+import untoldPerceptionFramed from "../assets/events/framed/untold-perception.png";
+import mysticanvasFramed from "../assets/events/framed/mysticanvas.png";
 
 export interface EventItem {
   id: string;
@@ -19,6 +25,7 @@ export interface EventItem {
   highlights: string[];
   techBadges?: string[];
   poster: string;
+  framedPoster: string;
   accentColor: string;
   googleDot: string;
   bayName?: string;
@@ -51,6 +58,7 @@ export const FEATURED_EVENTS: EventItem[] = [
     ],
     techBadges: ["Kotlin / Android", "Gemini AI", "Venture Lab"],
     poster: cydropreneurPoster,
+    framedPoster: cydropreneurFramed,
     accentColor: "#4285F4",
     googleDot: "#4285F4",
     bayName: "I · Flagship Hall",
@@ -75,6 +83,7 @@ export const FEATURED_EVENTS: EventItem[] = [
     ],
     techBadges: ["Cipher Trail", "Campus Live", "Squad Logic"],
     poster: chamberPoster,
+    framedPoster: chamberFramed,
     accentColor: "#D4AF37",
     googleDot: "#FBBC05",
     bayName: "II · Mystery Wing",
@@ -99,6 +108,7 @@ export const FEATURED_EVENTS: EventItem[] = [
     ],
     techBadges: ["Start", "Build", "Debug", "Strategy", "Execute", "Victory"],
     poster: gameNightPoster,
+    framedPoster: gameNightFramed,
     accentColor: "#34A853",
     googleDot: "#34A853",
     bayName: "III · Arena Wing",
@@ -125,6 +135,7 @@ export const ARCHIVE_EVENTS: EventItem[] = [
       "Timed Leaderboard & Logic Sprint",
     ],
     poster: codingNinjaPoster,
+    framedPoster: codingNinjaFramed,
     accentColor: "#4285F4",
     googleDot: "#4285F4",
   },
@@ -146,6 +157,7 @@ export const ARCHIVE_EVENTS: EventItem[] = [
       "Results Declared October 11, 2025",
     ],
     poster: untoldPerceptionPoster,
+    framedPoster: untoldPerceptionFramed,
     accentColor: "#EA4335",
     googleDot: "#EA4335",
   },
@@ -167,6 +179,7 @@ export const ARCHIVE_EVENTS: EventItem[] = [
       "Results Declared Sept 27, 2025",
     ],
     poster: mysticanvasPoster,
+    framedPoster: mysticanvasFramed,
     accentColor: "#34A853",
     googleDot: "#FBBC05",
   },
